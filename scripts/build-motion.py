@@ -33,7 +33,7 @@ OUT = P / "Motion"
 REEL = [
     ("full", [("Freelance/Victig-outro.mp4", 0.4)], 3.0),   # green wipe 0.5–1.5 s, logo settled by 2.75 s
     ("full", [("PSB26/PSB26-afteropen.mp4", 5.0)], 6.6),     # Utah is growing, the 3.6M → 5.6M line
-    ("full", [("Any Hour Services/along-for-the-ride-intro-2021.mp4", 2.4)], 7.5),  # red wipe, title words, the truck
+    ("full", [("Motion/strangerthings-title.mp4", 28.0)], 6.4),  # letters gather and lock into the title
 ]
 
 # name -> (layout, [(clip, start s)], duration s)
