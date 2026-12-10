@@ -13,6 +13,18 @@
     },
     {
         "type": "post",
+        "title": "On Irony",
+        "url": "posts/on-irony.html",
+        "note": "An all-pervasive irony. A thing we must navigate in our daily lives.",
+        "date": "2026-12-10",
+        "tags": [
+            "essay",
+            "politics",
+            "culture"
+        ]
+    },
+    {
+        "type": "post",
         "title": "The Sound of Freedom",
         "url": "posts/sound-of-freedom.html",
         "note": "Love for my people, little pride in the country, and stubborn hope for what it could be.",
