@@ -87,6 +87,41 @@ Drop the image in `_projects/marginalia/` alongside it. Resize before committing
 A long-form piece gets its own file in `marginalia/posts/` (copy the nearest
 existing post as a starting point) and a `post` entry pointing at it.
 
+## Studio (password-locked)
+
+`/clients/` is the private studio (linked as "Studio" in the footer): every
+client and their projects, and for each client a page laid out like its
+`_clients/` folder (Docs, Reports, Final, PM, Research, Project). It's for
+Zoe only. Markdown files (research, notes) open as pages of the studio at
+their own address, e.g. `/clients/#/target-river/research/<name>`, so a link
+works on any signed-in device.
+
+Client-facing pages are locked separately, each with its own password, so a
+client never holds the studio password. List one in `client.json`:
+`"pages": [{ "path": "targriv", "from": "Reports/web" }]` publishes that
+folder at `zoeallgaier.com/targriv/`. Its password is `_keys.json`
+`pages.targriv` (made on first build; change it there and rebuild).
+
+The source is `_clients/`, one folder per client, **gitignored**. The repo is
+public, so it never gets committed. `scripts/build-clients.mjs` encrypts what
+the site needs into `clients/d/` (AES-256-GCM, a key per file) and writes
+`clients/gate.json`, which unlocks with a password (PBKDF2, 600k rounds).
+Only ciphertext is committed.
+
+```sh
+node scripts/build-clients.mjs                              # rebuild clients/
+node scripts/build-clients.mjs log "Target River" 1h30m "Task"  # log time (2h, .5h, 30m…)
+node scripts/build-clients.mjs serve                         # run the site locally; the studio time forms save + rebuild
+```
+
+Per client folder: `client.json` (status, phases, results, billing),
+`PM/time.csv`, and `Docs/` `Reports/` `Final/` `PM/` `Research/`, all
+encrypted and listed. `Reports/_archive/` holds superseded versions. A folder with an
+`index.html` is bundled into one page. `Project/` (working files) is counted,
+never uploaded. Bracketed values like `"[email]"` show as placeholders.
+New client: copy `_clients/_Client`. The password is in `_clients/_keys.json`;
+change it and rebuild. Delete `_clients/.build-cache.json` to re-key everything.
+
 ## Working locally
 
 Any static server will do; paths are absolute, so open the site at the server

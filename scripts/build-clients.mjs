@@ -1,0 +1,607 @@
+#!/usr/bin/env node
+/* build-clients.mjs — turns the private _clients/ folder into the locked
+   /clients/ area of the site.
+
+   The repo is public and the deploy publishes all of it, so _clients/ never
+   gets committed (it's gitignored). This script reads it and writes only
+   ciphertext into clients/d/: every payload and file is AES-256-GCM encrypted
+   with its own random key, and those keys are only reachable through
+   clients/gate.json, which unlocks with the studio password (PBKDF2-SHA256,
+   600k rounds). The area is studio-only.
+
+   Client-facing pages: client.json "pages" lists folders to publish as a
+   locked page of their own, e.g. { "path": "targriv", "from": "Reports/web" }
+   → zoeallgaier.com/targriv/. Each has its own password (_keys.json
+   "pages.<path>"), so a client never holds the studio password. The folder
+   is bundled into one page, sealed into clients/d/, and <path>/ gets only a
+   sign-in page and its gate.json.
+
+   Usage:
+     node scripts/build-clients.mjs                       build clients/
+     node scripts/build-clients.mjs log "Target River" 1h30m "Folder structure" [--project id] [--date YYYY-MM-DD]
+     node scripts/build-clients.mjs serve [port]          serve the site locally; the studio's
+                                                          time forms save and rebuild
+   Durations: 2h, .5h, 30m, 1h30m, 1:30 or a bare number of hours.
+
+   The passwords live in _clients/_keys.json ("studio", "pages.<path>").
+   Change one there and rebuild. Delete _clients/.build-cache.json to re-key everything.
+
+   Inside each client folder:
+     client.json   the manifest (contact, billing, projects, links to client reports)
+     PM/time.csv   time log: date,hours,project,task,invoice,id
+                   (time logged on the live site lands here on the next build)
+     Docs/ Reports/ Final/ PM/ Research/   encrypted and listed
+     Reports/_archive/   superseded versions, listed under Archive
+     a folder holding index.html is bundled into one self-contained page
+     Project/ is working material: listed and counted, never uploaded */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
+
+const { subtle } = globalThis.crypto;
+const ROOT  = path.resolve(import.meta.dirname, '..');
+const SRC   = path.join(ROOT, '_clients');
+const OUT   = path.join(ROOT, 'clients');
+const DATA  = path.join(OUT, 'd');
+const KEYS  = path.join(SRC, '_keys.json');
+const CACHE = path.join(SRC, '.build-cache.json');
+const ITERATIONS = 600_000;
+const MAX_FILE = 25 * 1024 * 1024;
+
+const FOLDERS  = ['Docs', 'Reports', 'Final', 'PM', 'Research'];
+const SECTION  = { Docs: 'docs', Reports: 'reports', Final: 'final', PM: 'notes', Research: 'research' };
+const SKIP     = /^(\.|README|time\.csv$|client\.json$|~\$)/i;
+const MIME = {
+  pdf: 'application/pdf', html: 'text/html', md: 'text/markdown', txt: 'text/plain', csv: 'text/csv',
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml',
+  mp4: 'video/mp4', mov: 'video/quicktime', woff2: 'font/woff2', woff: 'font/woff',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  zip: 'application/zip',
+};
+
+const b64   = buf => Buffer.from(buf).toString('base64');
+const sha   = data => createHash('sha256').update(data).digest('hex');
+const readJSON = (p, fallback) => fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : fallback;
+const ext   = p => path.extname(p).slice(1).toLowerCase();
+const clientDirs = () => fs.readdirSync(SRC, { withFileTypes: true })
+  .filter(d => d.isDirectory() && !/^[._]/.test(d.name))
+  .map(d => d.name).sort();
+
+/* —— CSV —— */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim()) && !r[0].startsWith('#'));
+}
+const csvCell = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+
+/* —— Durations: "2h", ".5h", "30m", "1h30m", "1:30", "90 min", "1.5" → hours —— */
+function parseDuration(input) {
+  const s = String(input ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!s) return NaN;
+  let m;
+  if ((m = s.match(/^(\d+):([0-5]?\d)$/))) return +m[1] + m[2] / 60;
+  if (/^(\d*\.?\d+)$/.test(s)) return parseFloat(s);
+  m = s.match(/^(?:(\d*\.?\d+)(?:h|hr|hrs|hour|hours))?(?:(\d*\.?\d+)(?:m|min|mins|minute|minutes))?$/);
+  if (!m || (!m[1] && !m[2])) return NaN;
+  return (parseFloat(m[1]) || 0) + (parseFloat(m[2]) || 0) / 60;
+}
+const roundHours = h => Math.round(h * 100) / 100;
+
+/* —— Time log: PM/time.csv ——
+   Every row carries an id, so the studio page can edit or delete it from any
+   device. Rows added by hand get one on the next build. */
+const TIME_COLS = ['date', 'hours', 'project', 'task', 'invoice', 'id'];
+const newId = () => randomBytes(9).toString('base64url');
+
+function loadTime(file) {
+  if (!fs.existsSync(file)) return { cols: TIME_COLS, rows: [] };
+  const [head = [], ...raw] = parseCSV(fs.readFileSync(file, 'utf8'));
+  const found = head.map(h => h.trim().toLowerCase());
+  const cols = [...TIME_COLS, ...found.filter(c => c && !TIME_COLS.includes(c))];
+  const rows = raw.map(r => Object.fromEntries(found.map((c, j) => [c, (r[j] || '').trim()])));
+  return { cols, rows };
+}
+function saveTime(file, { cols, rows }) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, [cols.join(','), ...rows.map(r => cols.map(c => csvCell(String(r[c] ?? ''))).join(','))].join('\n') + '\n');
+}
+
+function readTime(dir, client) {
+  const file = path.join(dir, 'PM', 'time.csv');
+  if (!fs.existsSync(file)) return [];
+  const t = loadTime(file);
+  if (t.rows.some(r => !r.id) || !fs.readFileSync(file, 'utf8').split('\n')[0].includes('id')) {
+    t.rows.forEach(r => { r.id ||= newId(); });
+    saveTime(file, t);
+  }
+  const out = [];
+  t.rows.forEach((e, i) => {
+    const hours = parseDuration(e.hours);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !(hours > 0)) {
+      console.warn(`  ! ${client}/PM/time.csv row ${i + 2} skipped (needs a YYYY-MM-DD date and hours)`);
+      return;
+    }
+    out.push({ date: e.date, hours, project: e.project || '', task: e.task || '', invoice: e.invoice || '', id: e.id });
+  });
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+const clientDir = client => {
+  const dir = clientDirs().find(d => d.toLowerCase() === String(client || '').toLowerCase()
+    || readJSON(path.join(SRC, d, 'client.json'), {}).slug === client);
+  if (!dir) throw new Error(`No client "${client}". Clients: ${clientDirs().join(', ')}`);
+  return dir;
+};
+
+// Appends one row to a client's PM/time.csv. Throws with a readable message.
+function appendTime({ client, duration, task = '', project, date, id }) {
+  const hours = roundHours(parseDuration(duration));
+  const dir = clientDir(client);
+  if (!(hours > 0)) throw new Error(`"${duration}" isn’t a duration. Try 2h, .5h, 30m, 1h30m or 1:30.`);
+  date = date || new Date().toLocaleDateString('en-CA');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date needs to be YYYY-MM-DD.');
+  const manifest = readJSON(path.join(SRC, dir, 'client.json'), { projects: [] });
+  const ids = (manifest.projects || []).map(p => p.id);
+  project = project || ids[0] || '';
+  if (project && ids.length && !ids.includes(project)) throw new Error(`No project "${project}". Projects: ${ids.join(', ')}`);
+  const file = path.join(SRC, dir, 'PM', 'time.csv');
+  const t = loadTime(file);
+  t.rows.forEach(r => { r.id ||= newId(); });
+  t.rows.push({ date, hours: String(hours), project, task: String(task).trim(), invoice: '', id: id || newId() });
+  saveTime(file, t);
+  return { dir, hours, project, date };
+}
+
+// Changes or deletes the row with id `edit`. Throws with a readable message.
+function editTime({ client, edit, deleted, duration, hours, task, date }) {
+  const dir = clientDir(client);
+  const file = path.join(SRC, dir, 'PM', 'time.csv');
+  const t = loadTime(file);
+  const row = t.rows.find(r => r.id === edit);
+  if (!row) throw new Error(`No time entry ${edit} in ${dir}.`);
+  if (deleted) t.rows.splice(t.rows.indexOf(row), 1);
+  else {
+    const h = roundHours(parseDuration(duration ?? String(hours)));
+    if (!(h > 0)) throw new Error(`"${duration ?? hours}" isn’t a duration. Try 2h, .5h, 30m, 1h30m or 1:30.`);
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Date needs to be YYYY-MM-DD.');
+    Object.assign(row, { hours: String(h), task: String(task ?? row.task).trim(), date: date || row.date });
+  }
+  saveTime(file, t);
+  return { dir, deleted: !!deleted, date: row.date, hours: row.hours, project: row.project };
+}
+
+function logTime(args) {
+  const flags = {};
+  for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) { flags[args[i].slice(2)] = args[i + 1]; args.splice(i, 2); i--; }
+  const [client, duration, ...task] = args;
+  try {
+    const r = appendTime({ client, duration, task: task.join(' '), project: flags.project, date: flags.date });
+    console.log(`Logged ${r.hours}h to ${r.dir} (${r.project}) on ${r.date}. Run the build to publish it.`);
+  } catch (e) {
+    console.error(e.message);
+    console.error('Usage: node scripts/build-clients.mjs log "<client folder or slug>" <2h|.5h|30m|1h30m> "<task>" [--project id] [--date YYYY-MM-DD]');
+    process.exit(1);
+  }
+}
+
+/* —— Local server: the site, plus a time endpoint the studio pages post to ——
+   Bound to 127.0.0.1 only. The live site has no such endpoint, so there the
+   studio's time form hands back the matching `log` command instead. */
+async function serve(port = 8000) {
+  const http = await import('node:http');
+  const TYPES = { ...MIME, css: 'text/css', js: 'text/javascript', json: 'application/json', ico: 'image/x-icon',
+    webmanifest: 'application/manifest+json', xml: 'application/xml', bin: 'application/octet-stream' };
+  let queue = Promise.resolve();
+  await build();
+  http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const send = (code, body, type = 'application/json') => {
+      res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      res.end(type === 'application/json' && !Buffer.isBuffer(body) ? JSON.stringify(body) : body);
+    };
+    if (url.pathname === '/clients/api/time') {
+      if (req.method !== 'POST') return send(405, { error: 'POST only' });
+      // Same-origin only: a page on another site can't log time here.
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) return send(403, { error: 'Wrong origin' });
+      let body = '';
+      for await (const chunk of req) { body += chunk; if (body.length > 1e4) return send(413, { error: 'Too long' }); }
+      // Writes and rebuilds run one at a time.
+      const job = queue.then(async () => {
+        const b = JSON.parse(body || '{}');
+        const r = b.edit ? editTime(b) : appendTime(b);
+        await build();
+        return r;
+      });
+      queue = job.catch(() => {});
+      try { const r = await job; console.log(`  ${r.deleted ? '−' : '+'} ${r.hours}h ${r.dir} (${r.project}) ${r.date}`); send(200, r); }
+      catch (e) { send(400, { error: e.message }); }
+      return;
+    }
+    let file = path.join(ROOT, decodeURIComponent(url.pathname));
+    if (!file.startsWith(ROOT + path.sep) && file !== ROOT) return send(403, 'Forbidden', 'text/plain');
+    if (/^(_clients|_source|_unused|\.)/.test(path.relative(ROOT, file))) return send(404, 'Not found', 'text/plain'); // never serve the private sources
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    if (!fs.existsSync(file)) {
+      if (fs.existsSync(file + '.html')) file += '.html';
+      else return send(404, fs.readFileSync(path.join(ROOT, '404.html')), 'text/html');
+    }
+    send(200, fs.readFileSync(file), TYPES[ext(file)] || 'application/octet-stream');
+  }).listen(port, '127.0.0.1', () => console.log(`\nServing http://localhost:${port}/clients/ (time entries save to _clients/ and rebuild)`));
+}
+
+/* —— Web report bundling: one folder with index.html → one self-contained page —— */
+function bundleSite(dir) {
+  let html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const inline = ref => {
+    if (/^(data:|https?:|#|\/\/|mailto:)/i.test(ref)) return null;
+    const p = path.resolve(dir, decodeURIComponent(ref.split(/[?#]/)[0]));
+    if (!p.startsWith(dir) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) return null;
+    return `data:${MIME[ext(p)] || 'application/octet-stream'};base64,${b64(fs.readFileSync(p))}`;
+  };
+  html = html.replace(/<link[^>]+rel=["']?preload["']?[^>]*>\s*/gi, '');
+  html = html.replace(/\b(src|href|poster)=(["'])([^"']+)\2/gi, (m, a, q, ref) => {
+    const d = inline(ref); return d ? `${a}=${q}${d}${q}` : m;
+  });
+  html = html.replace(/\bsrcset=(["'])([^"']+)\1/gi, (m, q, set) => `srcset=${q}${set.split(',').map(part => {
+    const [ref, ...rest] = part.trim().split(/\s+/); const d = inline(ref); return [d || ref, ...rest].join(' ');
+  }).join(', ')}${q}`);
+  html = html.replace(/url\((["']?)([^"')]+)\1\)/g, (m, q, ref) => { const d = inline(ref); return d ? `url(${d})` : m; });
+  const title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1];
+  return { buf: Buffer.from(html), title: title ? title.trim() : path.basename(dir) };
+}
+
+/* —— Collect a client's files —— */
+function collectFiles(dir) {
+  const files = [];
+  const walk = (abs, rel) => {
+    for (const d of fs.readdirSync(abs, { withFileTypes: true })) {
+      if (SKIP.test(d.name)) continue;
+      const a = path.join(abs, d.name), r = rel ? `${rel}/${d.name}` : d.name;
+      if (d.isDirectory()) {
+        if (fs.existsSync(path.join(a, 'index.html'))) files.push({ rel: r, abs: a, site: true });
+        else walk(a, r);
+      } else files.push({ rel: r, abs: a });
+    }
+  };
+  for (const top of FOLDERS) {
+    const abs = path.join(dir, top);
+    if (fs.existsSync(abs)) walk(abs, top);
+  }
+  return files.map(f => {
+    const segs = f.rel.split('/');
+    return {
+      ...f,
+      section: SECTION[segs[0]],
+      archived: segs.some(s => s === '_archive'),
+    };
+  });
+}
+
+function projectStats(dir) {
+  const abs = path.join(dir, 'Project');
+  if (!fs.existsSync(abs)) return null;
+  const stats = { files: 0, bytes: 0, folders: [], top: [] };
+  const count = p => {
+    let n = 0;
+    for (const d of fs.readdirSync(p, { withFileTypes: true })) {
+      if (d.name.startsWith('.')) continue;
+      const a = path.join(p, d.name);
+      if (d.isDirectory()) { n += count(a); continue; }
+      n++; stats.files++; stats.bytes += fs.statSync(a).size;
+    }
+    return n;
+  };
+  for (const d of fs.readdirSync(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (d.name.startsWith('.') || SKIP.test(d.name)) continue;
+    const a = path.join(abs, d.name);
+    if (d.isDirectory()) stats.folders.push({ name: d.name, files: count(a) });
+    else {
+      const size = fs.statSync(a).size;
+      stats.files++; stats.bytes += size;
+      stats.top.push({ name: d.name, ext: ext(d.name), size });
+    }
+  }
+  return stats;
+}
+
+/* —— Encryption —— */
+const cache = readJSON(CACHE, { blobs: {}, gate: {} });
+const used = new Set();
+
+async function seal(cacheKey, plain) {
+  const hash = sha(plain);
+  let c = cache.blobs[cacheKey];
+  if (!c) c = cache.blobs[cacheKey] = { id: randomBytes(9).toString('base64url'), key: b64(randomBytes(32)) };
+  const file = path.join(DATA, `${c.id}.bin`);
+  if (c.hash !== hash || !fs.existsSync(file)) {
+    const iv = randomBytes(12);
+    const key = await subtle.importKey('raw', Buffer.from(c.key, 'base64'), 'AES-GCM', false, ['encrypt']);
+    const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+    fs.writeFileSync(file, Buffer.concat([iv, Buffer.from(ct)]));
+    c.hash = hash;
+  }
+  used.add(c.id);
+  return { id: c.id, key: c.key };
+}
+
+async function passwordKey(password, salt) {
+  const base = await subtle.importKey('raw', Buffer.from(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+}
+
+async function writeGate(entries, gateFile = path.join(OUT, 'gate.json'), slot = 'fp') {
+  const fp = sha(JSON.stringify(entries));
+  if (cache.gate[slot] === fp && fs.existsSync(gateFile)) return false;
+  fs.mkdirSync(path.dirname(gateFile), { recursive: true });
+  const salt = randomBytes(16);
+  const sealed = [];
+  for (const { password, payload } of entries) {
+    const iv = randomBytes(12);
+    const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, await passwordKey(password, salt), Buffer.from(JSON.stringify(payload)));
+    sealed.push({ iv: b64(iv), ct: b64(ct) });
+  }
+  fs.writeFileSync(gateFile, JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iterations: ITERATIONS, salt: b64(salt), entries: sealed }) + '\n');
+  cache.gate[slot] = fp;
+  return true;
+}
+
+// ai_content_systems_without_slop.md → "AI content systems without slop"
+const ACRONYMS = { ai: 'AI', ux: 'UX', ui: 'UI', k12: 'K-12', seo: 'SEO', sow: 'SOW', nda: 'NDA', msa: 'MSA' };
+function prettify(file, clientName = '') {
+  const base = file.replace(/\.[^.]+$/, '');
+  if (!/_/.test(base) || /\s/.test(base)) return base;
+  const words = base.split('_').filter(Boolean).map(w => ACRONYMS[w.toLowerCase()] || w);
+  words[0] = words[0][0].toUpperCase() + words[0].slice(1);
+  let out = words.join(' ');
+  // Keep the client's own name in its proper case: "Target River company…"
+  if (clientName) out = out.replace(new RegExp(clientName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), clientName);
+  return out;
+}
+
+function newPassword() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = randomBytes(16);
+  return Array.from({ length: 4 }, (_, g) => Array.from({ length: 4 }, (_, i) => abc[bytes[g * 4 + i] % abc.length]).join('')).join('-');
+}
+
+/* —— Locked client pages ——
+   <path>/index.html is a sign-in page and nothing else; /clients/locked.js
+   opens gate.json beside it with the page's password and swaps the
+   decrypted page in. */
+const PAGE_PATH = /^[a-z0-9][a-z0-9-]*$/;
+const lockedPageShell = title => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#e1e1e8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0e0e15" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+  <title>${title.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</title>
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/index.css" />
+  <link rel="stylesheet" href="/clients/clients.css" />
+</head>
+<body>
+  <!-- Built by scripts/build-clients.mjs. The page itself is encrypted in
+       /clients/d/; this holds only the sign-in. -->
+  <main id="main-content" class="cl cl-locked"><div id="cl-app">
+    <section class="cl-gate" aria-labelledby="gate-title">
+      <h1 id="gate-title" class="cl-title">${title.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</h1>
+      <form id="cl-login" class="cl-form" autocomplete="on">
+        <label for="cl-password" class="cl-label">Password</label>
+        <div class="cl-form-row">
+          <input id="cl-password" class="cl-input" name="password" type="password" autocomplete="current-password" required spellcheck="false" />
+          <button type="submit" class="pill">
+            <svg class="pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
+            <span>Open</span>
+          </button>
+        </div>
+        <label class="cl-check"><input type="checkbox" id="cl-remember" checked /> Keep me signed in on this device</label>
+        <p class="cl-msg" id="cl-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </div></main>
+  <script src="/clients/locked.js"></script>
+</body>
+</html>
+`;
+
+async function buildPage(keys, m, slug, dir, page, fresh) {
+  const where = String(page.path || '');
+  if (!PAGE_PATH.test(where) || fs.existsSync(path.join(ROOT, where + '.html'))
+    || ['clients', 'css', 'js', 'fonts', 'icons', 'marginalia', 'reports', 'scripts'].includes(where)) {
+    console.warn(`  ! ${m.name}: page path "${where}" isn't free, skipped`); return null;
+  }
+  const from = path.join(dir, page.from || '');
+  if (!fs.existsSync(path.join(from, 'index.html'))) { console.warn(`  ! ${m.name}: ${page.from}/index.html not found, page skipped`); return null; }
+  keys.pages ||= {};
+  if (!keys.pages[where]) { keys.pages[where] = newPassword(); fresh.push([`/${where}/`, keys.pages[where]]); }
+  const { buf, title } = bundleSite(from);
+  const ref = await seal(`page:${where}`, buf);
+  const out = path.join(ROOT, where);
+  fs.mkdirSync(out, { recursive: true });
+  const name = page.title || title;
+  fs.writeFileSync(path.join(out, 'index.html'), lockedPageShell(name));
+  await writeGate([{ password: keys.pages[where], payload: { kind: 'page', path: where, ...ref } }], path.join(out, 'gate.json'), `page:${where}`);
+  console.log(`  ${m.name}: locked page /${where}/ (${fmtMB(buf.length)})`);
+  return { path: where, title: name, url: `/${where}/` };
+}
+const fmtMB = b => (b / 1024 / 1024).toFixed(1) + ' MB';
+
+/* —— Time inbox: logging from the live site, on any device ——
+   GitHub Pages can't write, so time logged on the site goes to a secret gist.
+   The gist only ever holds ciphertext (AES-GCM, key in _keys.json "inbox.key"),
+   and the token that writes it can touch gists and nothing else. Both reach
+   the page sealed inside the studio payload, behind the password.
+
+   Every build pulls the gist and appends anything new to the client's
+   PM/time.csv (or, for an edit, changes the row it names); the ids it has
+   taken are kept in _clients/_inbox.json, so editing or deleting a row in
+   time.csv afterwards sticks. */
+const INBOX_FILE = 'time.json';
+const INBOX_SEEN = path.join(SRC, '_inbox.json');
+
+async function gist(token, method, url, body) {
+  const res = await fetch('https://api.github.com' + url, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    body: body && JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`GitHub said ${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+async function inboxSeal(keyB64, entries) {
+  const iv = randomBytes(12);
+  const key = await subtle.importKey('raw', Buffer.from(keyB64, 'base64'), 'AES-GCM', false, ['encrypt']);
+  const ct = await subtle.encrypt({ name: 'AES-GCM', iv }, key, Buffer.from(JSON.stringify(entries)));
+  return JSON.stringify({ v: 1, iv: b64(iv), ct: b64(ct) });
+}
+
+async function inboxOpen(keyB64, text) {
+  const box = JSON.parse(text || '{}');
+  if (!box.ct) return [];
+  const key = await subtle.importKey('raw', Buffer.from(keyB64, 'base64'), 'AES-GCM', false, ['decrypt']);
+  const pt = await subtle.decrypt({ name: 'AES-GCM', iv: Buffer.from(box.iv, 'base64') }, key, Buffer.from(box.ct, 'base64'));
+  return JSON.parse(Buffer.from(pt).toString('utf8'));
+}
+
+// Returns what the page needs ({ token, gist, key } or null) and the ids
+// already in time.csv. Never fails the build: a network problem just means
+// this run doesn't pull.
+async function syncInbox(keys) {
+  keys.inbox = { token: '', gist: '', key: '', ...(keys.inbox || {}) };
+  const ib = keys.inbox;
+  if (!ib.key) ib.key = b64(randomBytes(32));
+  const seen = new Set(readJSON(INBOX_SEEN, { ingested: [] }).ingested);
+  if (!ib.token) {
+    console.log('  Time inbox off: add a gist-only GitHub token to _clients/_keys.json "inbox.token" to log time from the live site.');
+    return { inbox: null, seen };
+  }
+  try {
+    if (!ib.gist) {
+      const g = await gist(ib.token, 'POST', '/gists', {
+        description: 'Studio time log (encrypted)', public: false,
+        files: { [INBOX_FILE]: { content: await inboxSeal(ib.key, []) } },
+      });
+      ib.gist = g.id;
+      console.log(`  Time inbox: made a secret gist (${g.id}).`);
+    }
+    const g = await gist(ib.token, 'GET', `/gists/${ib.gist}`);
+    const f = g.files?.[INBOX_FILE];
+    const text = f?.truncated ? await (await fetch(f.raw_url)).text() : f?.content;
+    const fresh = (await inboxOpen(ib.key, text)).filter(e => e.id && !seen.has(e.id));
+    for (const e of fresh) {
+      try {
+        if (e.edit) {
+          const r = editTime({ client: e.client, edit: e.edit, deleted: e.deleted, hours: e.hours, task: e.task, date: e.date });
+          console.log(`  ${r.deleted ? '− deleted' : '~ edited'} ${r.hours}h ${r.dir} (${r.project}) ${r.date}, from the site`);
+        } else {
+          const r = appendTime({ client: e.client, duration: String(e.hours), task: e.task, project: e.project, date: e.date, id: e.id });
+          console.log(`  + ${r.hours}h ${r.dir} (${r.project}) ${r.date}, from the site`);
+        }
+      } catch (err) { console.warn(`  ! time entry ${e.id} skipped: ${err.message}`); }
+      seen.add(e.id);
+    }
+    if (fresh.length) fs.writeFileSync(INBOX_SEEN, JSON.stringify({ ingested: [...seen] }, null, 2) + '\n');
+  } catch (err) {
+    console.warn(`  ! Time inbox not pulled: ${err.message}`);
+    if (!ib.gist) return { inbox: null, seen };
+  }
+  return { inbox: { token: ib.token, gist: ib.gist, key: ib.key }, seen };
+}
+
+/* —— Build —— */
+async function build() {
+  used.clear();
+  fs.mkdirSync(DATA, { recursive: true });
+  const keys = readJSON(KEYS, { studio: '' });
+  delete keys.clients;
+  const fresh = [];
+  if (!keys.studio) { keys.studio = newPassword(); fresh.push(['studio', keys.studio]); }
+  const { inbox, seen } = await syncInbox(keys);
+
+  const studio = { kind: 'studio', clients: [], inbox, ingested: [...seen] };
+  const gate = [];
+
+  for (const folder of clientDirs()) {
+    const dir = path.join(SRC, folder);
+    const m = readJSON(path.join(dir, 'client.json'), null);
+    if (!m) { console.warn(`  ! ${folder}: no client.json, skipped`); continue; }
+    const slug = m.slug || folder.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    const files = [];
+    for (const f of collectFiles(dir)) {
+      let buf, name = path.basename(f.rel), type, title;
+      if (f.site) { ({ buf, title } = bundleSite(f.abs)); name = title; type = 'text/html'; }
+      else {
+        const size = fs.statSync(f.abs).size;
+        if (size > MAX_FILE) { console.warn(`  ! ${folder}/${f.rel} is over 25MB, skipped`); continue; }
+        buf = fs.readFileSync(f.abs); type = MIME[ext(f.abs)] || 'application/octet-stream';
+      }
+      const { id, key } = await seal(`${slug}/${f.rel}`, buf);
+      files.push({
+        name: f.site ? name : prettify(name, m.name), filename: f.site ? `${slug}-${path.basename(f.rel)}.html` : name,
+        ext: f.site ? 'page' : ext(f.abs), type, size: buf.length, rel: f.rel,
+        section: f.section, archived: f.archived,
+        updated: fs.statSync(f.site ? path.join(f.abs, 'index.html') : f.abs).mtime.toLocaleDateString('en-CA'),
+        id, key,
+      });
+    }
+
+    const pages = [];
+    for (const page of m.pages || []) { const p = await buildPage(keys, m, slug, dir, page, fresh); if (p) pages.push(p); }
+
+    const time = readTime(dir, folder);
+    const projects = (m.projects || []).map(p => ({ ...p, hours: time.filter(t => t.project === p.id || (!t.project && m.projects.length === 1)).reduce((s, t) => s + t.hours, 0) }));
+    studio.clients.push({
+      name: m.name, slug, folder, contact: m.contact || {}, billing: m.billing || {},
+      projects, files, time, docsExpected: m.docs?.expected || [],
+      links: m.links || [], pages, projectStats: projectStats(dir),
+    });
+    console.log(`  ${m.name}: ${projects.length} project(s), ${files.length} file(s), ${time.length} time entr${time.length === 1 ? 'y' : 'ies'}`);
+  }
+
+  const studioRef = await seal('payload:studio', Buffer.from(JSON.stringify(studio)));
+  gate.push({ password: keys.studio, payload: { kind: 'studio', ...studioRef } });
+  const regated = await writeGate(gate);
+
+  for (const f of fs.readdirSync(DATA)) if (f.endsWith('.bin') && !used.has(f.slice(0, -4))) fs.unlinkSync(path.join(DATA, f));
+  for (const k of Object.keys(cache.blobs)) if (!used.has(cache.blobs[k].id)) delete cache.blobs[k];
+
+  fs.writeFileSync(KEYS, JSON.stringify(keys, null, 2) + '\n');
+  fs.writeFileSync(CACHE, JSON.stringify(cache) + '\n');
+
+  console.log(`Built clients/ (${used.size} encrypted blobs${regated ? ', new gate' : ''}).`);
+  if (fresh.length) {
+    console.log('\nNew passwords (saved in _clients/_keys.json):');
+    for (const [who, pw] of fresh) console.log(`  ${who.padEnd(16)} ${pw}`);
+  }
+}
+
+if (process.argv[2] === 'log') logTime(process.argv.slice(3));
+else if (process.argv[2] === 'serve') serve(Number(process.argv[3]) || 8000).catch(e => { console.error(e); process.exit(1); });
+else build().catch(e => { console.error(e); process.exit(1); });

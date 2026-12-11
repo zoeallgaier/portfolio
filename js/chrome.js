@@ -31,11 +31,16 @@
   const onHome  = () => location.pathname === '/' || location.pathname === '/index.html';
 
   const footer = document.querySelector('footer[data-chrome="footer"]');
+  // In the studio the footer drops the pitch, and its Studio link becomes
+  // the way back home.
   if (footer) {
-    footer.innerHTML =
+    const inStudio = location.pathname.startsWith('/clients');
+    footer.innerHTML = (inStudio ? '' :
       '<p class="footer-prompt">If you\'ve got a project where graphic, motion, and web all need to show up as one thing, I\'d love to hear about it.</p>' +
-      '<a href="mailto:zoeallgaier@gmail.com" class="footer-email">zoeallgaier@gmail.com</a>' +
-      '<div class="footer-bottom"><span>Zoe Allgaier</span><span>© 2026</span></div>';
+      '<a href="mailto:zoeallgaier@gmail.com" class="footer-email">zoeallgaier@gmail.com</a>') +
+      '<div class="footer-bottom"><span>Zoe Allgaier</span>' +
+      (inStudio ? '<a href="/" class="footer-clients">Home</a>' : '<a href="/clients/" class="footer-clients">Studio</a>') +
+      '<span>© 2026</span></div>';
   }
 
   const nav = document.querySelector('nav[data-chrome="nav"]');

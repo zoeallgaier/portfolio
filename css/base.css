@@ -570,6 +570,9 @@ footer {
   color: var(--muted);
 }
 
+.footer-clients { transition: color 0.2s; }
+.footer-clients:hover { color: var(--text); }
+
 /* ── Shared animation ── */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(24px); }

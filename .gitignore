@@ -22,5 +22,10 @@ _projects/**/*.psd
 # Raw Any Hour exports (100MB+ each). anyhour.html uses the web cuts beside them.
 _projects/Any Hour Services/* *.mp4
 
+# Client folders: contracts, internal notes, client source files. NEVER
+# commit these — the repo is public. scripts/build-clients.mjs encrypts what
+# the site needs into clients/ (ciphertext only); _keys.json holds passwords.
+_clients/
+
 # Files no page uses, moved out of the site. Review, then delete or move.
 _unused/
