@@ -19,15 +19,16 @@ main {
   min-height: 100vh;
 }
 
-/* —— Feed (editorial masonry: shortest-column, up to 3 cols, built in JS) —— */
+/* —— Feed —— One entry per line at every width, built in JS: text entries
+   are plain rows split by hairlines; entries with an image are cards. —— */
 .feed {
-  max-width: min(1560px, 94vw); /* three roomy columns; still thin side margins */
+  --gutter: 1.5rem;
+  max-width: 880px;
   margin: 0 auto;
-  padding-inline: 1rem;
+  padding-inline: var(--gutter);
   margin-block: 2.5rem;      /* breathing room below the nav, and above the footer */
   display: flex;
-  gap: 2rem;
-  align-items: flex-start;   /* columns size to their own content */
+  flex-direction: column;    /* no margin collapse: the card spacing below adds up */
   transition: opacity 0.16s ease;   /* cross-fade on filter change (see switchFeed) */
 }
 
@@ -53,14 +54,6 @@ main {
   .app-topbar .nav-logo img { width: 28px; height: 28px; }
 }
 
-.feed-col {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;                 /* vertical spacing between cards */
-}
-
 .feed-error {
   padding: 2rem;
   color: var(--muted);
@@ -68,27 +61,59 @@ main {
   line-height: 1.6;
 }
 
-/* —— Entry cards —— */
+/* —— Entries —— A text entry is a plain row: no panel, a hairline under it.
+   Type reads from the colored type word. */
 .entry {
   position: relative;                   /* anchor for the stretched title link */
-  padding: 2.2rem 2.3rem 1.9rem;
-  /* Soft panel at every size: no outer edge, just a quiet tint. Type reads
-     from the colored type word. */
-  border: none;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+  padding: 1.75rem 1.5rem 1.6rem;
+  border-bottom: 1px solid var(--rule);
   transition: background-color 0.15s, scale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.entry:last-child { border-bottom: none; }
 
-/* Native-style press: a quick dip and darken. */
-.entry:active {
+/* An entry with an image puts it to the left of its text on desktop and
+   across the top on phones. A video find is still a row; its thumbnail
+   takes a soft corner. */
+.entry--split {
+  display: grid;
+  grid-template-columns: var(--thumb-w, 40%) minmax(0, 1fr);
+  gap: 1rem 1.75rem;
+}
+.entry--split:not(.entry--card) .entry-thumb { border-radius: 12px; }
+
+/* An entry's own image (the Archive) makes a card: tinted, round, the image
+   running to its edges. Air sets it apart where it meets the rows. */
+.entry--card {
+  gap: 0;
+  padding: 0;
+  border-bottom: none;
+  border-radius: 28px;
+  overflow: hidden;                     /* clip the image to the card radius */
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.entry--card:not(:last-child) { margin-bottom: 0.75rem; }
+.entry:not(.entry--card) + .entry--card { margin-top: 1.75rem; }
+.entry--card + .entry:not(.entry--card) { margin-top: 1rem; }
+
+.entry-body {
+  grid-area: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.entry--card .entry-body { padding: 1.75rem 1.5rem 1.6rem; }   /* text lines up with the rows' */
+.entry-body .entry-meta { margin-top: auto; }   /* date settles at the image's foot */
+
+/* Native-style press: a quick darken; cards also dip. */
+.entry:active { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.entry--card:active {
   background: color-mix(in srgb, var(--text) 9%, transparent);
   scale: 0.985;
 }
 
-/* Make the whole text card one tap target: the title link stretches over the card. */
-.entry:not(.entry--media) a.entry-title::after {
+/* Make each entry one tap target: the title link stretches over it. */
+.entry a.entry-title::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -165,6 +190,7 @@ a.entry-title {
 }
 
 .entry-note {
+  max-width: 65ch;           /* a readable measure across the wide column */
   font-size: clamp(1.02rem, 1.4vw, 1.14rem);
   line-height: 1.7;
   color: var(--muted);
@@ -231,16 +257,14 @@ a.post-type {
   a.entry-type:hover,
   a.post-type:hover { text-decoration-color: currentColor; }
 }
-/* Photo captions let clicks fall through to the image; the type word keeps its own. */
-.entry-media-overlay a.entry-type { pointer-events: auto; }
 
 /* —— Filter chip —— Names the type the board is narrowed to; tapping it
    brings everything back. Set like the Menu toggle (serif italic capsule),
    the word in its type hue. */
 .feed-filter {
-  max-width: min(1560px, 94vw);
+  max-width: 880px;          /* lines up with the feed */
   margin: 2.5rem auto -0.5rem;
-  padding-inline: 1rem;
+  padding-inline: 1.5rem;
   animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .feed-filter[data-type="post"]    { --chip: var(--type-post); }
@@ -294,68 +318,40 @@ a.post-type {
 .feed-filter-x::after { rotate: -45deg; }
 
 
-/* —— Photo entries —— */
-.entry-image {
+/* —— Card image —— The frame takes its shape from --thumb-ratio (a square
+   by default, or the photo's own size from main.js) and runs to the card's
+   edges. On desktop it grows taller with a long text column; the image
+   crops to fill. */
+.entry-thumb {
+  grid-area: 1 / 1;
+  position: relative;
   display: block;
-  width: 100%;
-  object-fit: cover;
-  aspect-ratio: 1 / 1;
-  border-radius: 4px;
-  margin-bottom: 1rem;
+  overflow: hidden;
   background: var(--rule);   /* quiet tint while the image lazy-loads */
-  cursor: zoom-in;
+}
+.entry-thumb::before {
+  content: '';
+  display: block;
+  aspect-ratio: var(--thumb-ratio, 1);
 }
 
-/* A linked image (e.g. a post that opens externally) navigates, not zooms. */
-.entry-image-link { display: block; }
-.entry-image-link .entry-image { cursor: pointer; }
-
-/* —— Media tile: any entry with an image (photo, or a post/find with an image).
-   The image fills the card; the title + caption + meta
-   overlay the bottom over a scrim. —— */
-.entry--media {
-  padding: 0;
-  overflow: hidden;            /* clip the image to the card radius */
-}
-
-.entry-media { position: relative; display: block; }
-
-.entry--media .entry-image {
-  aspect-ratio: 1 / 1;
-  border-radius: 0;
-  margin-bottom: 0;
-}
-
-/* The Archive card crops to 2:3, whatever shape the latest photo is
-   (!important beats the inline aspect-ratio main.js sets from it). */
-.entry--gallery .entry-image { height: auto; aspect-ratio: 2 / 3 !important; }
-
-.entry-media-overlay {
+.entry-image {
   position: absolute;
-  inset: auto 0 0 0;
-  padding: 3.25rem 1.15rem 1.05rem;
-  background: linear-gradient(to top, rgba(0,0,0,0.96), rgba(0,0,0,0.72) 42%, rgba(0,0,0,0.32) 72%, transparent);
-  pointer-events: none;        /* clicks fall through to the image (zoom or link) */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;           /* a bare photo zooms; linked ones sit under the title link */
 }
-.entry-media-overlay .entry-title {
-  color: #fff;
-  margin-bottom: 0.5rem;
-  pointer-events: auto;        /* a linked title (e.g. Eidolon) stays clickable */
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-.entry-media-overlay a.entry-title { text-decoration-color: rgba(255, 255, 255, 0.5); }
-@media (hover: hover) { .entry-media-overlay a.entry-title:hover { text-decoration-color: #fff; } }
-.entry-media-overlay .entry-note {
-  color: rgba(255, 255, 255, 0.96);
-  margin-bottom: 0.55rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-.entry-media-overlay .entry-date,
-.entry-media-overlay .meta-sep,
-.entry-media-overlay .entry-type {
-  color: rgba(255, 255, 255, 0.82);
-  opacity: 1;
-}
+
+/* A video keeps YouTube's 16:9 frame; the 4:3 fallback's letterbox bars crop
+   away under object-fit. */
+.entry--video { --thumb-ratio: 16 / 9; }
+
+/* The Archive crops to 2:3, whatever shape the latest photo is (!important
+   beats the photo's own ratio main.js sets inline), in a narrower column. */
+.entry--gallery { --thumb-w: 32%; }
+.entry--gallery .entry-thumb { --thumb-ratio: 2 / 3 !important; }
 
 /* —— Lightbox (photo zoom) —— */
 .lightbox {
@@ -656,10 +652,10 @@ a.post-type {
 
 /* —— Mobile —— */
 @media (max-width: 680px) {
-  /* Phones: cards on a 16px gutter, tighter gaps. */
+  /* Phones: a 16px gutter, tighter gaps. */
   .feed {
+    --gutter: 16px;
     max-width: none;
-    padding-inline: 16px;
     margin-block: 0 2.5rem;
   }
   .feed-filter {
@@ -668,29 +664,21 @@ a.post-type {
     margin: 0 0 0.75rem;
   }
 
-  .feed-col { gap: 0; }
-
-  /* Text entries drop the card for a plain feed: no panel, a full-bleed
-     hairline between rows. They bleed past the 16px gutter so the rule and
-     the press tint run edge to edge. */
-  .entry:not(.entry--media) {
-    margin-inline: -16px;
-    padding: 1.25rem 16px 1.2rem;
-    border-radius: 0;
-    background: transparent;
-    border-bottom: 1px solid var(--rule);
-  }
-  .entry:not(.entry--media):last-child { border-bottom: none; }
-  .entry:not(.entry--media):active {
-    background: color-mix(in srgb, var(--text) 5%, transparent);
-    scale: 1;
+  /* Rows bleed past the gutter so the hairline and the press tint run edge
+     to edge. */
+  .entry:not(.entry--card) {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 1.25rem var(--gutter) 1.2rem;
   }
 
-  /* The gallery tile stays a card, rounder on phones, with air around it
-     where it meets the list. */
-  .entry--media { border-radius: 28px; }
-  .entry--media:not(:last-child) { margin-bottom: 0.5rem; }
-  .entry:not(.entry--media) + .entry--media { margin-top: 1.25rem; }
+  /* Image entries stack: the image across the top, the text under it. */
+  .entry--split { grid-template-columns: minmax(0, 1fr); }
+  .entry-thumb { grid-area: 1 / 1; }
+  .entry-body  { grid-area: 2 / 1; }
+  .entry--card .entry-body { padding: 1.1rem 1.25rem 1.2rem; }
+  .entry--card:not(:last-child) { margin-bottom: 0.5rem; }
+  .entry:not(.entry--card) + .entry--card { margin-top: 1.25rem; }
+  .entry--card + .entry:not(.entry--card) { margin-top: 0.75rem; }
 
   /* Smaller type on phones. */
   .entry-title { font-size: 1.5rem; }

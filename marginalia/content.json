@@ -36,6 +36,136 @@
     },
     {
         "type": "find",
+        "title": "How Ugly Was T. rex? — Brian Engh",
+        "url": "https://www.youtube.com/watch?v=_7QEZOFMQco&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=99",
+        "date": "2026-02-05",
+        "tags": [
+            "paleontology",
+            "art",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Coding the Vibes — Anton Repponen",
+        "url": "https://www.youtube.com/watch?v=a-TlUMg7kMg&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=91",
+        "date": "2026-10-06",
+        "tags": [
+            "design",
+            "tech",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Ambient Extremism in Reactionary Digital Politics",
+        "url": "https://www.youtube.com/watch?v=2VObB7445Z8&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=42",
+        "date": "2026-08-30",
+        "tags": [
+            "politics",
+            "tech",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Are We Stuck with the Same Desktop UX Forever?",
+        "url": "https://www.youtube.com/watch?v=1fZTOjd_bOQ&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=60",
+        "date": "2026-07-21",
+        "tags": [
+            "design",
+            "tech",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Mezzanine: Why Massive Attack’s Album Still Sounds Like the Future",
+        "url": "https://www.youtube.com/watch?v=13hwKQ-3KUs&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=78",
+        "date": "2026-05-29",
+        "tags": [
+            "music",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Saurian Cinema: Gender and Jurassic Park",
+        "url": "https://www.youtube.com/watch?v=5hCuv16pzjs&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=35",
+        "date": "2026-04-23",
+        "tags": [
+            "paleontology",
+            "film",
+            "gender",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "A Modern Look at Dilophosaurus — Brian Engh",
+        "url": "https://www.youtube.com/watch?v=y7jSOp2mr2s&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=101",
+        "date": "2026-06-16",
+        "tags": [
+            "paleontology",
+            "art",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Posthuman Knowledge — Rosi Braidotti",
+        "url": "https://www.youtube.com/watch?v=0CewnVzOg5w&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=27",
+        "date": "2026-03-25",
+        "tags": [
+            "theory",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Inside the Global Dinosaur Fossil Market",
+        "url": "https://www.youtube.com/watch?v=KaGvrkEzNzE&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=66",
+        "date": "2026-03-04",
+        "tags": [
+            "paleontology",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Who Is Civilization For? — Jaron Lanier",
+        "url": "https://www.youtube.com/watch?v=rGqiswuJuQI&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=43",
+        "date": "2026-01-28",
+        "tags": [
+            "tech",
+            "politics",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "The Fractals at the Heart of African Designs — Ron Eglash",
+        "url": "https://www.youtube.com/watch?v=7n36qV4Lk94&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=20",
+        "date": "2026-01-14",
+        "tags": [
+            "design",
+            "math",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
+        "title": "Third Place vs. Right to the City",
+        "url": "https://www.youtube.com/watch?v=8E5MegoW2pA&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=2",
+        "date": "2026-01-03",
+        "tags": [
+            "cities",
+            "politics",
+            "video"
+        ]
+    },
+    {
+        "type": "find",
         "title": "A New Spinosaurus?!",
         "url": "https://www.science.org/doi/10.1126/science.adx5486",
         "note": "Spinosaurus mirabilis! A literal Heron from Hell. ",

@@ -256,7 +256,7 @@
       chip.querySelector('button').setAttribute('aria-label', `Showing ${FILTERS[activeFilter].label.toLowerCase()} — show all entries`);
     }
 
-    renderColumns();   // re-flow the masonry over the now-visible cards
+    renderList();   // re-lay the list with only the now-visible entries
   }
 
   /* Cross-fade the board on a filter change: fade out, re-flow,
@@ -272,50 +272,21 @@
     }, 160);
   }
 
-  /* —— Masonry board —— */
+  /* —— List —— One entry per line at every width. Only visible entries go
+     in, so the sibling rules in style.css (hairlines, card spacing) see the
+     filtered list. The blur-in staggers down the list, capped so a long
+     list never leaves an entry waiting. */
   let entryEls = [];
-  let colCount = 0;
 
-  function columnsForWidth(w) {
-    return Math.max(1, Math.min(3, Math.floor(w / 420)));
-  }
-
-  /* Distribute the currently-visible cards into N columns, always appending
-     to the shortest one (Pinterest-style) so every column fills from the top. */
-  function renderColumns() {
+  function renderList() {
     const feed = document.getElementById('feed');
     if (!feed || !entryEls.length) return;
-    colCount = columnsForWidth(feed.clientWidth);
     feed.textContent = '';
-    const cols = [];
-    for (let i = 0; i < colCount; i++) {
-      const c = document.createElement('div');
-      c.className = 'feed-col';
-      feed.appendChild(c);
-      cols.push(c);
-    }
-    entryEls.filter(el => !el.hidden).forEach(el => {
-      let min = 0;
-      for (let i = 1; i < cols.length; i++) {
-        if (cols[i].offsetHeight < cols[min].offsetHeight) min = i;
-      }
-      cols[min].appendChild(el);
+    entryEls.filter(el => !el.hidden).forEach((el, i) => {
+      el.style.animationDelay = Math.min(i * 0.06, 0.9).toFixed(2) + 's';
+      feed.appendChild(el);
     });
   }
-
-  /* Resize: only re-flow when the column count actually changes. */
-  function layoutFeed() {
-    const feed = document.getElementById('feed');
-    if (!feed || !entryEls.length) return;
-    if (columnsForWidth(feed.clientWidth) === colCount && feed.children.length) return;
-    renderColumns();
-  }
-
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(layoutFeed, 150);
-  });
 
   /* Load entries */
   // An entry with "gallery" (path to a photos JSON) takes that gallery's newest
@@ -346,15 +317,26 @@
     .then(data => {
       // Pinned entries (the Gallery) always lead; the rest run newest first.
       data.sort((a, b) => (b.pinned === true) - (a.pinned === true) || newestFirst(a, b));
-      entryEls = data.map((item, i) => makeEntry(item, i));
-      applyFilter();   // sets visibility, then renders the masonry
+      entryEls = data.map(makeEntry);
+      applyFilter();   // sets visibility, then renders the list
     })
     .catch(() => {
       document.getElementById('feed').innerHTML =
         '<p class="feed-error">Could not load entries. If opening as a local file in Firefox, run via a local server instead.</p>';
     });
 
-  function makeEntry(item, i) {
+  // The video ID from a youtube.com/watch or youtu.be link, else ''.
+  function youTubeId(url) {
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^(www\.|m\.)/, '');
+      if (host === 'youtu.be') return u.pathname.slice(1);
+      if (host === 'youtube.com') return u.searchParams.get('v') || '';
+    } catch {}
+    return '';
+  }
+
+  function makeEntry(item) {
     const isFind    = item.type === 'find';
     const isLibrary = item.type === 'library';
     const external  = /^https?:\/\//.test(item.url || '');
@@ -368,32 +350,36 @@
     const el = document.createElement('article');
     el.className     = `entry entry--${item.type}`;
     el.dataset.type  = item.type;
-    el.style.animationDelay = `${(i * 0.06).toFixed(2)}s`;
+
+    const target = external ? ` target="_blank" rel="noopener noreferrer"` : '';
 
     // Title is optional (e.g. an image-only entry that just links out).
     const titleEl = !item.title ? ''
       : item.url
-        ? `<a class="entry-title" href="${item.url}"` +
-            (external ? ` target="_blank" rel="noopener noreferrer"` : '') +
-          `>${item.title}</a>`
+        ? `<a class="entry-title" href="${item.url}"${target}>${item.title}</a>`
         : `<span class="entry-title entry-title--text">${item.title}</span>`;
 
-    // Optional image on any entry: a link when there's a URL, otherwise a
-    // zoomable photo (lightbox wired below). A known size (the Gallery cover)
-    // keeps the photo's own shape instead of the square crop.
-    let imgHtml = '';
-    if (item.image) {
-      const shape = item.imageSize
-        ? ` width="${item.imageSize.w}" height="${item.imageSize.h}" ` +
-          `style="aspect-ratio: ${item.imageSize.w} / ${item.imageSize.h}"`
-        : '';
-      const imgAttrs = `class="entry-image" loading="lazy" decoding="async" ` +
-        `src="${escAttr(item.image)}" alt="${escAttr(item.imageAlt || item.note || item.title || '')}"` + shape;
-      imgHtml = item.url
-        ? `<a class="entry-image-link" href="${item.url}"` +
-            (external ? ` target="_blank" rel="noopener noreferrer"` : '') +
-          `><img ${imgAttrs}></a>`
-        : `<img ${imgAttrs} tabindex="0" role="button" aria-label="Enlarge photo">`;
+    // The card image: an entry's own image (the Archive's is its gallery's
+    // newest photo), or a YouTube find's video thumbnail. Its frame's shape
+    // comes from --thumb-ratio: the photo's own size when known, overridden in
+    // style.css for the Archive (2:3) and videos (16:9).
+    const ytId = isFind && youTubeId(item.url);
+    let thumbHtml = '';
+    if (item.image || ytId) {
+      const src = item.image
+        ? `src="${escAttr(item.image)}"`
+        : `src="https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg" ` +
+          `data-fallback="https://i.ytimg.com/vi/${ytId}/hqdefault.jpg"`;
+      const imgAttrs = `class="entry-image" loading="lazy" decoding="async" ${src}`;
+      const ratio = item.imageSize ? ` style="--thumb-ratio: ${item.imageSize.w} / ${item.imageSize.h}"` : '';
+      // A linked image repeats the title link, so it stays out of the tab order
+      // and the accessibility tree; a bare one zooms (lightbox wired below).
+      thumbHtml = item.url
+        ? `<a class="entry-thumb" href="${item.url}"${target}${ratio} tabindex="-1" aria-hidden="true">` +
+            `<img ${imgAttrs} alt=""></a>`
+        : `<div class="entry-thumb"${ratio}>` +
+            `<img ${imgAttrs} alt="${escAttr(item.imageAlt || item.note || item.title || '')}" ` +
+            `tabindex="0" role="button" aria-label="Enlarge photo"></div>`;
     }
 
     // Type reads as metadata, set in the date's line: "post – Nov 16, 2026".
@@ -415,39 +401,43 @@
                   (item.title && item.note ? ', ' : '') +
                   (item.note || '');
       const capHtml = item.url
-        ? `<a class="entry-caption" href="${item.url}"` +
-            (external ? ` target="_blank" rel="noopener noreferrer"` : '') +
-          `>${cap}</a>`
+        ? `<a class="entry-caption" href="${item.url}"${target}>${cap}</a>`
         : `<p class="entry-caption">${cap}</p>`;
       el.innerHTML =
         capHtml +
         metaHtml;
-    } else if (item.image) {
-      // Any entry with an image → full-bleed media tile: image fills the card,
-      // and title + caption + meta overlay the bottom
-      // over a scrim. Linked images (a url) navigate; bare ones (photos) zoom.
-      el.classList.add('entry--media');
-      if (item.gallery) el.classList.add('entry--gallery');
-      el.innerHTML =
-        `<div class="entry-media">` +
-          imgHtml +
-          `<div class="entry-media-overlay">` +
-            titleEl +
-            (item.note ? `<p class="entry-note">${item.note}</p>` : '') +
-            metaHtml +
-          `</div>` +
-        `</div>`;
     } else {
-      // Text post / find — source domain (finds) above the title.
-      el.innerHTML =
+      // Post / find: source domain (finds) above the title. With an image the
+      // image sits on top on phones, to the left on desktop. A video find stays
+      // a row like the rest; an entry's own image (the Archive) makes a card.
+      const bodyHtml =
         (domain ? `<div class="entry-header"><span class="entry-domain">${domain}</span></div>` : '') +
         titleEl +
         (item.note ? `<p class="entry-note">${item.note}</p>` : '') +
         metaHtml;
+      if (thumbHtml) {
+        el.classList.add('entry--split');
+        if (item.image) el.classList.add('entry--card');
+        if (item.gallery) el.classList.add('entry--gallery');
+        if (ytId) el.classList.add('entry--video');
+        el.innerHTML = thumbHtml + `<div class="entry-body">${bodyHtml}</div>`;
+      } else {
+        el.innerHTML = bodyHtml;
+      }
     }
 
     const img = el.querySelector('.entry-image');
     if (img && !img.closest('a')) makeZoomable(img);   // linked images navigate; only bare ones zoom
+
+    // Not every video has a full-size thumbnail: YouTube answers a missing one
+    // with an error or a 120px grey placeholder. Either way, drop to hqdefault.
+    if (img && img.dataset.fallback) {
+      const fallBack = () => {
+        if (img.src !== img.dataset.fallback) img.src = img.dataset.fallback;
+      };
+      img.addEventListener('error', fallBack);
+      img.addEventListener('load', () => { if (img.naturalWidth <= 120) fallBack(); });
+    }
 
     return el;
   }
