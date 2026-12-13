@@ -215,8 +215,11 @@
 
   // A client-facing locked page, built from client.json "pages".
   // A card, not a row: it's what the client sees, so it sits above the notes.
+  // An outside link whose url is still a [placeholder] shows as a dashed card, not a link.
   const pageRow = p => `<li class="cl-card">
-      <a href="${esc(p.url)}" target="_blank" rel="noopener"><span>${txt(p.title)}</span><span class="cl-card-arrow" aria-hidden="true">↗</span></a>
+      ${p.external && !isUrl(p.url)
+        ? `<span class="cl-card-ph"><span>${txt(p.title)}</span><span class="cl-card-arrow">${txt(p.url)}</span></span>`
+        : `<a href="${esc(p.url)}" target="_blank" rel="noopener"><span>${txt(p.title)}</span><span class="cl-card-arrow" aria-hidden="true">↗</span></a>`}
     </li>`;
 
   const rows = items => `<ul class="cl-rows">${items.join('')}</ul>`;
@@ -240,12 +243,12 @@
     return bits.join(' · ');
   }
 
-  // "12h logged · $135 unbilled": says which figure is which.
+  // "12h · $135": hours logged, then the unbilled value when there is one.
   function timeLine(c) {
     const owed = sum(unbilled(c));
     if (!c.time.length) return 'No time yet';
-    const tail = !owed ? 'all billed' : rateOf(c) ? `${fmtMoney(owed * rateOf(c))} unbilled` : `${fmtHours(owed)} unbilled`;
-    return `${fmtHours(sum(c.time))} logged · ${tail}`;
+    const hours = fmtHours(sum(c.time));
+    return owed && rateOf(c) ? `${hours} · ${fmtMoney(owed * rateOf(c))}` : hours;
   }
 
   /* —— Time inbox ——
@@ -720,7 +723,6 @@
           <div class="cl-drop-head">
             <div class="cl-drop-title">
               <h2 class="cl-h2"><button type="button" class="cl-drop-toggle" data-slug="${esc(c.slug)}" aria-expanded="${openClients().includes(c.slug)}" aria-controls="cl-drop-${esc(c.slug)}">${esc(c.name)}</button></h2>
-              ${contactLine(c) ? `<div class="cl-drop-contact"><div><p class="cl-meta">${contactLine(c)}</p></div></div>` : ''}
             </div>
             <div class="cl-drop-log">
               ${c.projects.map(p => quickLog(c, p, c.projects.length > 1)).join('')}
@@ -736,6 +738,7 @@
             <div class="cl-drop-side">
               ${c.pages?.length ? `<ul class="cl-cards">${c.pages.map(pageRow).join('')}</ul>` : ''}
               ${notesBox(c)}
+              ${contactLine(c) ? `<p class="cl-meta cl-drop-contact">${contactLine(c)}</p>` : ''}
             </div>
           </div>
         </section>`).join('')}`;

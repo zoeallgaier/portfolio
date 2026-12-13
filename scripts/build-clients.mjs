@@ -573,7 +573,11 @@ async function build() {
     }
 
     const pages = [];
-    for (const page of m.pages || []) { const p = await buildPage(keys, m, slug, dir, page, fresh); if (p) pages.push(p); }
+    for (const page of m.pages || []) {
+      // An entry with "url" is an outside link (a shared folder, say): listed as is, nothing built.
+      if (page.url) { pages.push({ title: page.title || page.url, url: page.url, external: true }); continue; }
+      const p = await buildPage(keys, m, slug, dir, page, fresh); if (p) pages.push(p);
+    }
 
     const time = readTime(dir, folder);
     const projects = (m.projects || []).map(p => ({ ...p, hours: time.filter(t => t.project === p.id || (!t.project && m.projects.length === 1)).reduce((s, t) => s + t.hours, 0) }));

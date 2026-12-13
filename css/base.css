@@ -570,6 +570,7 @@ footer {
   color: var(--muted);
 }
 
+.footer-links { display: flex; gap: 1.5rem; }
 .footer-clients { transition: color 0.2s; }
 .footer-clients:hover { color: var(--text); }
 

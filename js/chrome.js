@@ -31,15 +31,20 @@
   const onHome  = () => location.pathname === '/' || location.pathname === '/index.html';
 
   const footer = document.querySelector('footer[data-chrome="footer"]');
-  // In the studio the footer drops the pitch, and its Studio link becomes
-  // the way back home.
+  // In the studio and Marginalia the footer drops the pitch, and the link to
+  // the section you're in becomes the way back home.
   if (footer) {
     const inStudio = location.pathname.startsWith('/clients');
-    footer.innerHTML = (inStudio ? '' :
+    const inMarg   = location.pathname.startsWith('/marginalia');
+    const link = (href, name) => '<a href="' + href + '" class="footer-clients">' + name + '</a>';
+    footer.innerHTML = (inStudio || inMarg ? '' :
       '<p class="footer-prompt">If you\'ve got a project where graphic, motion, and web all need to show up as one thing, I\'d love to hear about it.</p>' +
       '<a href="mailto:zoeallgaier@gmail.com" class="footer-email">zoeallgaier@gmail.com</a>') +
       '<div class="footer-bottom"><span>Zoe Allgaier</span>' +
-      (inStudio ? '<a href="/" class="footer-clients">Home</a>' : '<a href="/clients/" class="footer-clients">Studio</a>') +
+      '<span class="footer-links">' +
+        (inMarg ? link('/', 'Home') : link('/marginalia/', 'Marginalia')) +
+        (inStudio ? link('/', 'Home') : link('/clients/', 'Studio')) +
+      '</span>' +
       '<span>© 2026</span></div>';
   }
 

@@ -693,3 +693,7 @@ a.post-type {
   .post-wrap--gallery { padding: 0.5rem 0 0; }
   .frame-date { font-size: 0.625rem; }
 }
+
+/* —— Footer: the Studio's, just the bottom line, no pitch above it —— */
+footer[data-chrome="footer"] { padding-top: 2rem; padding-bottom: 2rem; }
+footer[data-chrome="footer"] .footer-bottom { margin-top: 0; }

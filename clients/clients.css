@@ -60,15 +60,8 @@
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   line-height: 1.05;
 }
-/* Client names on the Studio board: Oxygen, a size down from the serif. */
-.cl-client .cl-h2 {
-  font-family: 'Oxygen', sans-serif;
-  font-style: normal;
-  font-weight: 400;
-  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
+/* Client names on the Studio board: the serif, upright. */
+.cl-client .cl-h2 { font-style: normal; }
 
 .cl-h3 { margin: 2.25rem 0 0.75rem; }
 .cl-h3:first-child { margin-top: 0; }
@@ -259,22 +252,8 @@ code { font-size: 0.85em; }
   font: inherit; color: inherit; text-align: left; cursor: pointer;
   transition: color 0.2s;
 }
-/* The contact sits under the name and eases open with the card, in step
-   with the body below (same length, same curve). */
-.cl-drop-contact {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  visibility: hidden;
-  transition: grid-template-rows 0.26s cubic-bezier(0.4, 0, 1, 1), opacity 0.2s, visibility 0s 0.26s;
-}
-.cl-drop-contact > div { min-height: 0; overflow: hidden; }
-.cl-drop-contact .cl-meta { margin: 0; padding-top: 0.45rem; font-size: 0.875rem; }
-.cl-drop-head:has(.cl-drop-toggle[aria-expanded="true"]) .cl-drop-contact {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  visibility: visible;
-  transition: grid-template-rows 0.38s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.38s, visibility 0s;
+/* The contact sits under the notes, in the open card. */
+.cl-drop-contact { margin: 0.75rem 0 0; font-size: 0.875rem;
 }
 
 /* Open: the files on the left (Docs with the brief first, then Final,
@@ -289,7 +268,7 @@ code { font-size: 0.85em; }
 .cl-drop-files > .cl-rows:last-child > .cl-row:last-child { border-bottom: 0; }
 /* A client-facing page: a hairline card above the notes. */
 .cl-cards { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.6rem; }
-.cl-card a {
+.cl-card a, .cl-card-ph {
   display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--rule);
@@ -297,6 +276,7 @@ code { font-size: 0.85em; }
   color: inherit; text-decoration: none;
   transition: border-color 0.2s;
 }
+.cl-card-ph { border-style: dashed; color: var(--muted); }
 .cl-card-arrow { color: var(--muted); transition: transform 0.2s, color 0.2s; }
 .cl-card a:focus-visible { outline: 2px solid var(--text); outline-offset: 0.2rem; }
 @media (hover: hover) {
@@ -476,8 +456,6 @@ footer[data-chrome="footer"] .footer-bottom { margin-top: 0; }
   .cl-head > :not(.cl-title),
   .cl-head ~ *,
   .cl-pop:not([hidden]) { animation: none; }
-  .cl-drop-contact,
-  .cl-drop-head:has(.cl-drop-toggle[aria-expanded="true"]) .cl-drop-contact { transition: none; }
 }
 
 /* —— A markdown file read as a page (#/<client>/<section>/<name>) —— */
