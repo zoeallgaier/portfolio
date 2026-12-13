@@ -208,8 +208,8 @@
 
     getJSON(grid.dataset.src)
       .then(photos => {
-        // data-order="file" keeps the JSON's own order (the Archive, sorted
-        // by hand); otherwise newest first.
+        // data-order="file" keeps the JSON's own order (the Archive);
+        // otherwise newest first.
         if (grid.dataset.order !== 'file') photos.sort(newestFirst);
         // Read each thumb's size first so the columns balance before anything shows.
         return Promise.all(photos.map(p => measure(p.thumb || p.src))).then(sizes => {

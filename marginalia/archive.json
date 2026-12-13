@@ -28,22 +28,6 @@
         "alt": "The word biology spelled out in salvaged circuit boards, drives and wiring laid on a grey concrete floor."
     },
     {
-        "src": "/_projects/Archive/earth.mp4",
-        "thumb": "/_projects/Archive/thumbs/earth.jpg",
-        "video": true,
-        "date": "2019-05-07",
-        "caption": "Earth",
-        "alt": "Animation: Earth in space, the sun flaring at its edge."
-    },
-    {
-        "src": "/_projects/Archive/moon.mp4",
-        "thumb": "/_projects/Archive/thumbs/moon.jpg",
-        "video": true,
-        "date": "2019-01-28",
-        "caption": "Moon",
-        "alt": "Animation: the moon against a bright sun in black space."
-    },
-    {
         "src": "/_projects/Archive/late-cretaceous.jpg",
         "thumb": "/_projects/Archive/thumbs/late-cretaceous.jpg",
         "date": "2025-11-26",
@@ -154,5 +138,21 @@
         "date": "2021-10-18",
         "caption": "Silvestrin table",
         "alt": "3D render from above: a bent clear-glass table and its stone block support, on a pale grey ground."
+    },
+    {
+        "src": "/_projects/Archive/earth.mp4",
+        "thumb": "/_projects/Archive/thumbs/earth.jpg",
+        "video": true,
+        "date": "2019-05-07",
+        "caption": "Earth",
+        "alt": "Animation: Earth in space, the sun flaring at its edge."
+    },
+    {
+        "src": "/_projects/Archive/moon.mp4",
+        "thumb": "/_projects/Archive/thumbs/moon.jpg",
+        "video": true,
+        "date": "2019-01-28",
+        "caption": "Moon",
+        "alt": "Animation: the moon against a bright sun in black space."
     }
 ]
