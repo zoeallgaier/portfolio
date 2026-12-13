@@ -298,7 +298,8 @@
     for (const p of photos.slice().sort(newestFirst)) {
       const src  = p.thumb || p.src;
       const size = await measure(src);
-      if (size) return { image: src, imageAlt: p.alt, imageSize: size };
+      if (size) return { image: src, imageAlt: p.alt, imageSize: size,
+                         photoCount: photos.length, latest: p.date };
     }
     return null;
   }
@@ -325,17 +326,6 @@
         '<p class="feed-error">Could not load entries. If opening as a local file in Firefox, run via a local server instead.</p>';
     });
 
-  // The video ID from a youtube.com/watch or youtu.be link, else ''.
-  function youTubeId(url) {
-    try {
-      const u = new URL(url);
-      const host = u.hostname.replace(/^(www\.|m\.)/, '');
-      if (host === 'youtu.be') return u.pathname.slice(1);
-      if (host === 'youtube.com') return u.searchParams.get('v') || '';
-    } catch {}
-    return '';
-  }
-
   function makeEntry(item) {
     const isFind    = item.type === 'find';
     const isLibrary = item.type === 'library';
@@ -360,17 +350,11 @@
         : `<span class="entry-title entry-title--text">${item.title}</span>`;
 
     // The card image: an entry's own image (the Archive's is its gallery's
-    // newest photo), or a YouTube find's video thumbnail. Its frame's shape
-    // comes from --thumb-ratio: the photo's own size when known, overridden in
-    // style.css for the Archive (2:3) and videos (16:9).
-    const ytId = isFind && youTubeId(item.url);
+    // newest photo). Its frame's shape comes from --thumb-ratio: the photo's
+    // own size when known, overridden in style.css for the project cards.
     let thumbHtml = '';
-    if (item.image || ytId) {
-      const src = item.image
-        ? `src="${escAttr(item.image)}"`
-        : `src="https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg" ` +
-          `data-fallback="https://i.ytimg.com/vi/${ytId}/hqdefault.jpg"`;
-      const imgAttrs = `class="entry-image" loading="lazy" decoding="async" ${src}`;
+    if (item.image) {
+      const imgAttrs = `class="entry-image" loading="lazy" decoding="async" src="${escAttr(item.image)}"`;
       const ratio = item.imageSize ? ` style="--thumb-ratio: ${item.imageSize.w} / ${item.imageSize.h}"` : '';
       // A linked image repeats the title link, so it stays out of the tab order
       // and the accessibility tree; a bare one zooms (lightbox wired below).
@@ -382,20 +366,45 @@
             `tabindex="0" role="button" aria-label="Enlarge photo"></div>`;
     }
 
-    // Type reads as metadata, set in the date's line: "post – Nov 16, 2026".
-    // Pinned cards (the Gallery) carry the date alone, no type word.
+    // Type reads as metadata, an icon in the type hue before the date (the
+    // word stays for screen readers and the tooltip). Pinned cards (the
+    // Gallery) carry the date alone.
     const typeLabel = item.pinned ? '' : item.reading ? 'now reading' : item.type;
+    const typeClass = item.reading ? 'entry-type entry-type--reading' : 'entry-type';
 
     const metaHtml =
       `<div class="entry-meta">` +
         (typeLabel
-          ? `<a class="entry-type" href="?filter=${filterForType(item.type)}">${typeLabel}</a>` +
+          ? `<a class="${typeClass}" href="?filter=${filterForType(item.type)}" title="${typeLabel}">${typeLabel}</a>` +
             `<span class="meta-sep" aria-hidden="true">–</span>`
           : '') +
         `<span class="entry-date">${date}</span>` +
       `</div>`;
 
-    if (isLibrary) {
+    if ((item.gallery || item.project) && thumbHtml) {
+      // The Archive and Recursia read like a project on the home page
+      // (.work-item in css/index.css): image on top, then title, role and
+      // results: a count, then what kind of work it is (a project) or when it
+      // was last updated (the Archive, from its gallery's newest photo). A
+      // project's count is written in content.json.
+      const count = item.gallery
+        ? item.photoCount && `<b>${item.photoCount}</b> photos`
+        : item.count;
+      const after = item.gallery
+        ? `updated <b>${fmtDate(item.latest || item.date)}</b>`
+        : item.kind;
+      const results = [count, after]
+        .filter(Boolean).map(r => `<li>${r}</li>`).join('');
+      el.classList.add('entry--project');
+      if (item.gallery) el.classList.add('entry--gallery');
+      el.innerHTML =
+        thumbHtml +
+        `<div class="entry-body">` +
+          titleEl +
+          (item.note ? `<span class="entry-role">${item.note}</span>` : '') +
+          (results ? `<ul class="entry-results">${results}</ul>` : '') +
+        `</div>`;
+    } else if (isLibrary) {
       // Caption-only: italic book title (proper convention for a title) + author.
       const cap = (item.title ? `<i class="entry-cap-title">${item.title}</i>` : '') +
                   (item.title && item.note ? ', ' : '') +
@@ -408,8 +417,7 @@
         metaHtml;
     } else {
       // Post / find: source domain (finds) above the title. With an image the
-      // image sits on top on phones, to the left on desktop. A video find stays
-      // a row like the rest; an entry's own image (the Archive) makes a card.
+      // image sits on top on phones, to the left on desktop, in a card.
       const bodyHtml =
         (domain ? `<div class="entry-header"><span class="entry-domain">${domain}</span></div>` : '') +
         titleEl +
@@ -417,9 +425,7 @@
         metaHtml;
       if (thumbHtml) {
         el.classList.add('entry--split');
-        if (item.image) el.classList.add('entry--card');
-        if (item.gallery) el.classList.add('entry--gallery');
-        if (ytId) el.classList.add('entry--video');
+        el.classList.add('entry--card');
         el.innerHTML = thumbHtml + `<div class="entry-body">${bodyHtml}</div>`;
       } else {
         el.innerHTML = bodyHtml;
@@ -428,16 +434,6 @@
 
     const img = el.querySelector('.entry-image');
     if (img && !img.closest('a')) makeZoomable(img);   // linked images navigate; only bare ones zoom
-
-    // Not every video has a full-size thumbnail: YouTube answers a missing one
-    // with an error or a 120px grey placeholder. Either way, drop to hqdefault.
-    if (img && img.dataset.fallback) {
-      const fallBack = () => {
-        if (img.src !== img.dataset.fallback) img.src = img.dataset.fallback;
-      };
-      img.addEventListener('error', fallBack);
-      img.addEventListener('load', () => { if (img.naturalWidth <= 120) fallBack(); });
-    }
 
     return el;
   }

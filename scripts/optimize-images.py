@@ -45,14 +45,15 @@ LAYOUTS = {
     'work':    {'box': 16 / 9, 'phone': '100vw - 3rem', 'desktop': '(100vw - 20rem) / 2 - 4rem'},
     # Project galleries: two columns of square cells, edge to edge.
     'gallery': {'box': 1.0,    'phone': '100vw',        'desktop': '(100vw - 20rem) / 2'},
-    # Project heroes: one full-width image at its own aspect (no box to fill).
+    # Project heroes, and .gallery--single (one piece per row): full width at
+    # the image's own aspect (no box to fill).
     'hero':    {'box': None,   'phone': '100vw',        'desktop': '100vw - 20rem'},
 }
 
 # Which part of which page holds each layout's images.
 BLOCK = {
     'work':    re.compile(r'<section class="work".*?</section>', re.S),
-    'gallery': re.compile(r'<div class="gallery">.*?</div>', re.S),
+    'gallery': re.compile(r'<div class="gallery\b[^"]*">.*?</div>', re.S),
     'hero':    re.compile(r'<figure class="project-hero">.*?</figure>', re.S),
 }
 
@@ -144,6 +145,12 @@ def process_tag(tag, layout, done):
     if layout == 'gallery' and re.search(r'\sclass="[^"]*\bgallery-wide\b', tag):
         layout = 'hero'
 
+    # Pieces shown at their own aspect need width/height so the row holds
+    # its height before the file arrives.
+    if layout == 'hero' and not re.search(r'\swidth="', tag):
+        w, h = load(path).size
+        tag = tag.replace('<img', f'<img width="{w}" height="{h}"', 1)
+
     srcset = ', '.join(f'{url_of(p)} {w}w' for p, w in variants)
     tag = re.sub(r'\s(srcset|sizes)="[^"]*"', '', tag)
     end = SRC.search(tag).end()
@@ -156,9 +163,12 @@ def main():
         html = page.read_text()
         new = html
         for layout, block in BLOCK.items():
-            new = block.sub(
-                lambda b: IMG.sub(lambda t: process_tag(t.group(0), layout, done), b.group(0)),
-                new)
+            def per_block(b, layout=layout):
+                # A one-column gallery sizes its pieces like the hero.
+                if layout == 'gallery' and 'gallery--single' in b.group(0).split('>', 1)[0]:
+                    layout = 'hero'
+                return IMG.sub(lambda t: process_tag(t.group(0), layout, done), b.group(0))
+            new = block.sub(per_block, new)
         if new != html:
             page.write_text(new)
             print(f'updated {page.name}')

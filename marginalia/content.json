@@ -12,6 +12,36 @@
         ]
     },
     {
+        "type": "photo",
+        "pinned": true,
+        "project": true,
+        "title": "Recursia",
+        "url": "/recursia.html",
+        "image": "/_projects/recursia/Symbiosis-1400.webp",
+        "imageAlt": "Recursia fine art series",
+        "count": "<b>11</b> compositions",
+        "kind": "fine art series",
+        "date": "2026-11-24",
+        "tags": [
+            "art"
+        ]
+    },
+    {
+        "type": "photo",
+        "pinned": true,
+        "project": true,
+        "title": "Metalheart",
+        "url": "/metalheart.html",
+        "image": "/_projects/metalheart/reborn-1400.webp",
+        "imageAlt": "Metalheart fine art series",
+        "count": "<b>11</b> compositions",
+        "kind": "fine art series",
+        "date": "2026-11-24",
+        "tags": [
+            "art"
+        ]
+    },
+    {
         "type": "post",
         "title": "On Irony",
         "url": "posts/on-irony.html",

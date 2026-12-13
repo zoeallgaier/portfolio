@@ -73,14 +73,12 @@ main {
 .entry:last-child { border-bottom: none; }
 
 /* An entry with an image puts it to the left of its text on desktop and
-   across the top on phones. A video find is still a row; its thumbnail
-   takes a soft corner. */
+   across the top on phones. */
 .entry--split {
   display: grid;
   grid-template-columns: var(--thumb-w, 40%) minmax(0, 1fr);
   gap: 1rem 1.75rem;
 }
-.entry--split:not(.entry--card) .entry-thumb { border-radius: 12px; }
 
 /* An entry's own image (the Archive) makes a card: tinted, round, the image
    running to its edges. Air sets it apart where it meets the rows. */
@@ -226,36 +224,62 @@ a.entry-caption { transition: color 0.2s; }
   opacity: 0.9;   /* lowest that keeps 4.5:1 contrast in both themes */
 }
 
-/* —— Type —— metadata, not a label: lowercase, same size as the date, carried
-   by the type hue alone. */
+/* —— Type —— an icon in the type hue, set before the date. The type word stays
+   in the markup for screen readers; the icon is drawn from --icon as a mask so
+   it takes the hue as currentColor. */
+:root {
+  --icon-post: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E");
+  --icon-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E");
+  --icon-library: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20'/%3E%3C/svg%3E");
+  --icon-reading: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E");
+  --icon-photo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E");
+}
+
 .entry-type,
 .post-type {
-  font-weight: 400;
+  display: inline-flex;
+  align-self: center;
+  font-size: 0;          /* the word is for screen readers; the icon shows */
   color: var(--muted);
 }
-.entry--post .entry-type    { color: var(--type-post); }
-.entry--find .entry-type    { color: var(--type-find); }
-.entry--library .entry-type { color: var(--type-library); }
-.entry--photo .entry-type   { color: var(--type-photo); }
-.post-type                  { color: var(--type-post); }
+.entry-type::before,
+.post-type::before,
+.feed-filter-label::before {
+  content: '';
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+          mask: var(--icon) center / contain no-repeat;
+}
+.entry--post .entry-type    { color: var(--type-post);    --icon: var(--icon-post); }
+.entry--find .entry-type    { color: var(--type-find);    --icon: var(--icon-find); }
+.entry--library .entry-type { color: var(--type-library); --icon: var(--icon-library); }
+.entry--photo .entry-type   { color: var(--type-photo);   --icon: var(--icon-photo); }
+.entry-type--reading        { --icon: var(--icon-reading) !important; }
+.post-type                  { color: var(--type-post);    --icon: var(--icon-post); }
 
-/* The type word is also the filter: on a card it narrows the board to that
-   type (main.js); on a post page it leads back to the board, filtered. A
-   quiet underline on hover; the hit area grows past the small type without
-   moving it, lifted over the card's stretched title link. */
+/* The icon stands in for the word, so the dash between it and the date goes. */
+.entry-type + .meta-sep,
+.post-type + .meta-sep { display: none; }
+
+/* The type icon is also the filter: on a card it narrows the board to that
+   type (main.js); on a post page it leads back to the board, filtered. A soft
+   tint on hover; the hit area grows past the small icon without moving it,
+   lifted over the card's stretched title link. */
 a.entry-type,
 a.post-type {
   position: relative;
   z-index: 1;
-  padding: 0.5em 0.3em;
-  margin: -0.5em -0.3em;
-  text-decoration: underline 1px transparent;
-  text-underline-offset: 0.2em;
-  transition: text-decoration-color 0.2s;
+  padding: 0.35rem;
+  margin: -0.35rem;
+  border-radius: 999px;
+  transition: background-color 0.2s;
 }
 @media (hover: hover) {
   a.entry-type:hover,
-  a.post-type:hover { text-decoration-color: currentColor; }
+  a.post-type:hover { background-color: color-mix(in srgb, currentColor 14%, transparent); }
 }
 
 /* —— Filter chip —— Names the type the board is narrowed to; tapping it
@@ -267,10 +291,12 @@ a.post-type {
   padding-inline: 1.5rem;
   animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.feed-filter[data-type="post"]    { --chip: var(--type-post); }
-.feed-filter[data-type="find"]    { --chip: var(--type-find); }
-.feed-filter[data-type="library"] { --chip: var(--type-library); }
-.feed-filter[data-type="photo"]   { --chip: var(--type-photo); }
+.feed-filter[data-type="post"]    { --chip: var(--type-post);    --icon: var(--icon-post); }
+.feed-filter[data-type="find"]    { --chip: var(--type-find);    --icon: var(--icon-find); }
+.feed-filter[data-type="library"] { --chip: var(--type-library); --icon: var(--icon-library); }
+.feed-filter[data-type="photo"]   { --chip: var(--type-photo);   --icon: var(--icon-photo); }
+.feed-filter-label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.feed-filter-label::before { width: 1.05rem; height: 1.05rem; }
 
 .feed-filter-clear {
   display: inline-flex;
@@ -344,14 +370,64 @@ a.post-type {
   cursor: zoom-in;           /* a bare photo zooms; linked ones sit under the title link */
 }
 
-/* A video keeps YouTube's 16:9 frame; the 4:3 fallback's letterbox bars crop
-   away under object-fit. */
-.entry--video { --thumb-ratio: 16 / 9; }
+/* The Archive and Recursia are set like a project on the home page
+   (.work-item in css/index.css): no card, an image with soft corners on top,
+   then a serif title, a muted role line and a dotted row of results.
+   Both run the feed's full width, like the cards, at 16:9 on desktop
+   (!important beats the inline ratio main.js sets). On phones the Archive
+   goes back to its tall 2:3 crop, whatever shape the latest photo is. */
+.entry--project {
+  display: block;
+  padding: 0 0 2.5rem;
+  border-bottom: none;
+}
+.entry--project + .entry { margin-top: 0.5rem; }
+.entry--project:active { background: none; scale: 0.985; }
+@media (hover: hover) { .entry--project:hover { background: none; } }
 
-/* The Archive crops to 2:3, whatever shape the latest photo is (!important
-   beats the photo's own ratio main.js sets inline), in a narrower column. */
-.entry--gallery { --thumb-w: 32%; }
-.entry--gallery .entry-thumb { --thumb-ratio: 2 / 3 !important; }
+.entry--project .entry-thumb {
+  --thumb-ratio: 16 / 9 !important;
+  border-radius: 16px;
+  margin-bottom: 1.25rem;
+}
+.entry--project .entry-body { gap: 0.3rem; }
+
+.entry--project .entry-title {
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 0;
+  text-decoration: none;
+}
+
+.entry-role {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* Results: figure in ink, label muted, a middle dot between. Each item's dot
+   sits in a slot to its left that the list's clip hides at a line start, so
+   a wrapped line never opens on "·" (same trick as .work-results). */
+.entry-results {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0 -1.4em;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  clip-path: inset(0 0 0 1.4em);
+}
+.entry-results li::before {
+  content: '•';
+  display: inline-block;
+  width: 1.4em;
+  text-align: center;
+}
+.entry-results b {
+  font-weight: 400;
+  color: var(--text);
+}
 
 /* —— Lightbox (photo zoom) —— */
 .lightbox {
@@ -666,10 +742,12 @@ a.post-type {
 
   /* Rows bleed past the gutter so the hairline and the press tint run edge
      to edge. */
-  .entry:not(.entry--card) {
+  .entry:not(.entry--card, .entry--project) {
     margin-inline: calc(-1 * var(--gutter));
     padding: 1.25rem var(--gutter) 1.2rem;
   }
+  .entry--project { padding-bottom: 1.75rem; }
+  .entry--gallery .entry-thumb { --thumb-ratio: 2 / 3 !important; }
 
   /* Image entries stack: the image across the top, the text under it. */
   .entry--split { grid-template-columns: minmax(0, 1fr); }

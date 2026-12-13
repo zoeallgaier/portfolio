@@ -51,6 +51,22 @@ video {
   padding: 8.5rem var(--gutter) 1.5rem;
 }
 
+/* Back to Marginalia (Recursia lives there): the same link as on a
+   Marginalia post (.back-link in marginalia/style.css). */
+.project-title .back-link {
+  display: inline-block;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 0.2rem;
+  margin-bottom: 2.5rem;
+  transition: color 0.2s, border-color 0.2s;
+}
+@media (hover: hover) {
+  .project-title .back-link:hover { color: var(--text); border-color: var(--text); }
+}
+
 /* My title on the project, as on its home card. Fades in after the
    per-character title reveal, just ahead of the overview. */
 .project-role {
@@ -376,6 +392,9 @@ video {
   display: block;
 }
 
+/* The fine art series show their cover whole, like the pieces below it. */
+.project-hero:has(+ .gallery--single) img { max-height: none; }
+
 /* ── Gallery ── */
 .gallery {
   width: 100%;
@@ -416,6 +435,20 @@ video {
    off the captions burned into their lower third. */
 .gallery .gallery-tall {
   aspect-ratio: 9 / 16;
+}
+
+/* Fine art series (recursia.html, metalheart.html) run one piece per row at
+   the comp's own aspect, nothing cropped. The width/height attributes in the
+   HTML hold each row open before its file arrives. The second selector
+   outranks the odd-last-square rule above. */
+.gallery--single { grid-template-columns: 1fr; }
+
+.gallery.gallery--single > *,
+.gallery.gallery--single > :last-child:nth-child(odd of :not(.gallery-wide)) {
+  grid-column: auto;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
 }
 
 /* ── Live screens (ylac.html) ──

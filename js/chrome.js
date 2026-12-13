@@ -25,6 +25,7 @@
     ['/hipower.html',   'HIPOWER'],
     ['/anyhour.html',   'Any Hour'],
     ['/recursia.html',  'Recursia'],
+    ['/metalheart.html', 'Metalheart'],
   ];
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

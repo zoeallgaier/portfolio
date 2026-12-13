@@ -47,8 +47,8 @@
   // Project pages share one geometry and supply their own two colours. The
   // glow pools behind the title and falls away down the page, as it did when
   // it lived inside .project-title. A project can opt into the personal band
-  // with data-hue="band" — Recursia does, being Zoe's own work rather than a
-  // client's brand.
+  // with data-hue="band"; the fine art series (Recursia, Metalheart) don't,
+  // taking their colours from their cover pieces instead.
   const PROJECT = {
     g1: { x: 112, y: 30, w: 105, h: 68, s: 88 },
     g2: { x:  86, y: 66, w: 105, h: 62, s: 88 },
@@ -65,7 +65,7 @@
 
   const TWEEN = 1100;      // ms for the glow to cross to a new page's palette
 
-  /* The ambient hue shift, on Zoe's own pages (home, about, resume, Recursia —
+  /* The ambient hue shift, on Zoe's own pages (home, about, resume —
      the ones marked `band` below). They drift through one band of the wheel
      and back: peach → coral → red → purple, never out of it. The old hero
      rotated a full 360° every 60s, which was fine while each page load reset
