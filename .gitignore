@@ -29,3 +29,6 @@ _clients/
 
 # Files no page uses, moved out of the site. Review, then delete or move.
 _unused/
+
+# Raw phone originals (HEIC etc.). The web JPGs beside them are what pages use.
+_projects/**/IMG_*

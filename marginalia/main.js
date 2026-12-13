@@ -58,7 +58,7 @@
   let lightboxEl = null;
   let lightboxReturnFocus = null;
 
-  function openLightbox(src, alt, trigger) {
+  function openLightbox(src, alt, trigger, isVideo) {
     lightboxReturnFocus = trigger || null;
     if (!lightboxEl) {
       lightboxEl = document.createElement('div');
@@ -67,18 +67,29 @@
       lightboxEl.setAttribute('aria-modal', 'true');
       lightboxEl.setAttribute('aria-label', 'Photo viewer');
       lightboxEl.tabIndex = -1;
-      lightboxEl.innerHTML = '<img alt="">';
-      lightboxEl.addEventListener('click', closeLightbox);
+      lightboxEl.innerHTML = '<img alt=""><video controls playsinline loop hidden></video>';
+      // A click on the video works its controls; anywhere else closes.
+      lightboxEl.addEventListener('click', e => { if (e.target.tagName !== 'VIDEO') closeLightbox(); });
       document.body.appendChild(lightboxEl);
     }
     // Hide the image until the new file is in, so the last photo opened
     // never flashes up first.
     const imgEl = lightboxEl.querySelector('img');
-    imgEl.classList.remove('is-loaded');
-    imgEl.onload = () => imgEl.classList.add('is-loaded');
-    imgEl.alt = alt || '';
-    imgEl.src = src;
-    if (imgEl.complete && imgEl.naturalWidth) imgEl.classList.add('is-loaded');
+    const vidEl = lightboxEl.querySelector('video');
+    imgEl.hidden = !!isVideo;
+    vidEl.hidden = !isVideo;
+    if (isVideo) {
+      vidEl.setAttribute('aria-label', alt || '');
+      vidEl.src = src;
+      vidEl.classList.add('is-loaded');
+      vidEl.play().catch(() => {});
+    } else {
+      imgEl.classList.remove('is-loaded');
+      imgEl.onload = () => imgEl.classList.add('is-loaded');
+      imgEl.alt = alt || '';
+      imgEl.src = src;
+      if (imgEl.complete && imgEl.naturalWidth) imgEl.classList.add('is-loaded');
+    }
     lightboxEl.classList.add('is-open');
     lightboxEl.focus();
     document.addEventListener('keydown', onLightboxKey);
@@ -87,6 +98,10 @@
   function closeLightbox() {
     if (!lightboxEl) return;
     lightboxEl.classList.remove('is-open');
+    const vidEl = lightboxEl.querySelector('video');
+    vidEl.pause();
+    vidEl.removeAttribute('src');
+    vidEl.load();
     document.removeEventListener('keydown', onLightboxKey);
     if (lightboxReturnFocus) lightboxReturnFocus.focus();
     lightboxReturnFocus = null;
@@ -98,8 +113,8 @@
   }
 
   // Click, Enter, or Space opens the image (or a larger file) in the lightbox.
-  function makeZoomable(img, src) {
-    const open = () => openLightbox(src || img.src, img.alt, img);
+  function makeZoomable(img, src, isVideo) {
+    const open = () => openLightbox(src || img.src, img.alt || img.dataset.alt, img, isVideo);
     img.addEventListener('click', open);
     img.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
@@ -153,17 +168,31 @@
       fig.style.animationDelay = Math.min(i * 0.05, 1).toFixed(2) + 's';
 
       // The grid shows the small thumb; the lightbox opens the full-size file.
-      const img = document.createElement('img');
+      // A video ("video": true) plays silently in the grid over its thumb as
+      // poster, and opens with sound and controls in the lightbox.
+      const alt = p.alt || p.caption || '';
+      let img;
+      if (p.video) {
+        img = document.createElement('video');
+        img.poster = p.thumb;
+        img.src = p.src;
+        img.muted = img.loop = img.autoplay = img.playsInline = true;
+        img.preload = 'metadata';
+        img.dataset.alt = alt;
+        img.setAttribute('aria-label', 'Play video' + (alt ? ': ' + alt : ''));
+      } else {
+        img = document.createElement('img');
+        img.src = p.thumb || p.src;
+        img.alt = alt;
+        img.decoding = 'async';
+        img.setAttribute('aria-label', 'Enlarge photo' + (alt ? ': ' + alt : ''));
+      }
       img.className = 'frame-img';
-      img.src = p.thumb || p.src;
       img.width = size.w;
       img.height = size.h;
-      img.alt = p.alt || p.caption || '';
-      img.decoding = 'async';
       img.tabIndex = 0;
       img.setAttribute('role', 'button');
-      img.setAttribute('aria-label', 'Enlarge photo' + (img.alt ? ': ' + img.alt : ''));
-      makeZoomable(img, p.src);
+      makeZoomable(img, p.src, p.video);
       fig.appendChild(img);
 
       const stamp = [p.caption, p.date && fmtDate(p.date)].filter(Boolean).join(' – ');
@@ -178,7 +207,9 @@
 
     getJSON(grid.dataset.src)
       .then(photos => {
-        photos.sort(newestFirst);
+        // data-order="file" keeps the JSON's own order (the Archive, sorted
+        // by hand); otherwise newest first.
+        if (grid.dataset.order !== 'file') photos.sort(newestFirst);
         // Read each thumb's size first so the columns balance before anything shows.
         return Promise.all(photos.map(p => measure(p.thumb || p.src))).then(sizes => {
           const shown = photos.map((p, i) => ({ p, size: sizes[i] })).filter(x => x.size);
@@ -316,8 +347,10 @@
   getJSON('./content.json')
     .then(withGalleryCovers)
     .then(data => {
-      // Pinned entries (the Gallery) always lead; the rest run newest first.
-      data.sort((a, b) => (b.pinned === true) - (a.pinned === true) || newestFirst(a, b));
+      // Pinned entries always lead, in their content.json order; the rest run
+      // newest first.
+      data.sort((a, b) => (b.pinned === true) - (a.pinned === true) ||
+                          (a.pinned && b.pinned ? 0 : newestFirst(a, b)));
       entryEls = data.map(makeEntry);
       applyFilter();   // sets visibility, then renders the list
     })
@@ -388,15 +421,18 @@
       // was last updated (the Archive, from its gallery's newest photo). A
       // project's count is written in content.json.
       const count = item.gallery
-        ? item.photoCount && `<b>${item.photoCount}</b> photos`
+        ? item.photoCount && `<b>${item.photoCount}</b> ${item.countLabel || 'photos'}`
         : item.count;
       const after = item.gallery
         ? `updated <b>${fmtDate(item.latest || item.date)}</b>`
         : item.kind;
-      const results = [count, after]
+      // A project's "years" (when its pieces were made) closes the row.
+      const results = [count, after, !item.gallery && item.years]
         .filter(Boolean).map(r => `<li>${r}</li>`).join('');
       el.classList.add('entry--project');
-      if (item.gallery) el.classList.add('entry--gallery');
+      // The Cybershot Gallery goes tall on phones; the Archive ("project")
+      // keeps the projects' 16:9.
+      if (item.gallery && !item.project) el.classList.add('entry--gallery');
       el.innerHTML =
         thumbHtml +
         `<div class="entry-body">` +

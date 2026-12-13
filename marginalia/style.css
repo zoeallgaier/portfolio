@@ -370,12 +370,12 @@ a.post-type {
   cursor: zoom-in;           /* a bare photo zooms; linked ones sit under the title link */
 }
 
-/* The Archive and Recursia are set like a project on the home page
-   (.work-item in css/index.css): no card, an image with soft corners on top,
-   then a serif title, a muted role line and a dotted row of results.
-   Both run the feed's full width, like the cards, at 16:9 on desktop
-   (!important beats the inline ratio main.js sets). On phones the Archive
-   goes back to its tall 2:3 crop, whatever shape the latest photo is. */
+/* The Archive, Recursia and Metalheart are set like a project on the home
+   page (.work-item in css/index.css): no card, an image with soft corners on
+   top, then a serif title, a muted role line and a dotted row of results.
+   All run the feed's full width, like the cards, at 16:9 (!important beats
+   the inline ratio main.js sets). On phones the Cybershot Gallery alone goes
+   to a tall 2:3 crop, whatever shape the latest photo is. */
 .entry--project {
   display: block;
   padding: 0 0 2.5rem;
@@ -454,7 +454,8 @@ a.post-type {
   pointer-events: auto;
 }
 
-.lightbox img {
+.lightbox img,
+.lightbox video {
   max-width: 90vw;
   max-height: 90vh;
   border-radius: 3px;
@@ -462,7 +463,10 @@ a.post-type {
   opacity: 0;                /* main.js adds .is-loaded once the file is in */
   transition: opacity 0.2s ease;
 }
-.lightbox img.is-loaded { opacity: 1; }
+.lightbox img.is-loaded,
+.lightbox video.is-loaded { opacity: 1; }
+.lightbox video { cursor: auto; }
+.lightbox [hidden] { display: none; }
 
 /* —— Post article —— */
 .post-wrap {

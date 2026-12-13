@@ -2,7 +2,7 @@
     {
         "type": "photo",
         "pinned": true,
-        "title": "The Archive",
+        "title": "Cybershot Gallery",
         "url": "posts/gallery.html",
         "gallery": "./photos.json",
         "note": "Everything I shoot on my Sony Cyber-shot.",
@@ -21,7 +21,8 @@
         "imageAlt": "Recursia fine art series",
         "count": "<b>11</b> compositions",
         "kind": "fine art series",
-        "date": "2026-11-24",
+        "years": "2024–2026",
+        "date": "2026-02-27",
         "tags": [
             "art"
         ]
@@ -36,9 +37,25 @@
         "imageAlt": "Metalheart fine art series",
         "count": "<b>11</b> compositions",
         "kind": "fine art series",
-        "date": "2026-11-24",
+        "years": "2025–2026",
+        "date": "2026-08-02",
         "tags": [
             "art"
+        ]
+    },
+    {
+        "type": "photo",
+        "pinned": true,
+        "project": true,
+        "title": "The Archive",
+        "url": "posts/archive.html",
+        "gallery": "./archive.json",
+        "countLabel": "works",
+        "note": "Miscellaneous design work: posters, editorial, 3D, motion and the odd tattoo.",
+        "date": "2026-12-07",
+        "tags": [
+            "art",
+            "design"
         ]
     },
     {
