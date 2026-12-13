@@ -8,7 +8,7 @@
     if (main && !document.querySelector('.app-topbar')) {
       main.insertAdjacentHTML('beforebegin',
         '<header class="app-topbar">' +
-          '<a class="nav-logo" href="/" aria-label="Zoe Allgaier – Home">' +
+          '<a class="nav-logo" href="/" aria-label="Zoe Allgaier, home">' +
             '<img src="/icons/mono-dark.png" alt=""></a>' +
         '</header>');
     }
@@ -131,7 +131,7 @@
     if (!grid) return;
     // Three columns, two on phones (same breakpoint as style.css). Crossing the
     // breakpoint re-packs the same frames.
-    const phone = window.matchMedia('(max-width: 680px)');
+    const phone = window.matchMedia('(max-width: 768px)');
     let frames = [];
     phone.addEventListener('change', () => pack(frames));
 
@@ -195,7 +195,8 @@
       makeZoomable(img, p.src, p.video);
       fig.appendChild(img);
 
-      const stamp = [p.caption, p.date && fmtDate(p.date)].filter(Boolean).join(' – ');
+      // Caption over date, on two lines (no dash between them).
+      const stamp = [p.caption, p.date && fmtDate(p.date)].filter(Boolean).join('\n');
       if (stamp) {
         const cap = document.createElement('figcaption');
         cap.className = 'frame-date';
@@ -284,7 +285,7 @@
     if (activeFilter) {
       chip.dataset.type = type;
       chipLabel.textContent = FILTERS[activeFilter].label;
-      chip.querySelector('button').setAttribute('aria-label', `Showing ${FILTERS[activeFilter].label.toLowerCase()} – show all entries`);
+      chip.querySelector('button').setAttribute('aria-label', `Showing ${FILTERS[activeFilter].label.toLowerCase()}. Show all entries`);
     }
 
     renderList();   // re-lay the list with only the now-visible entries
@@ -322,9 +323,8 @@
   /* Load entries */
   // An entry with "gallery" (path to a photos JSON) takes that gallery's newest
   // photo as its card image, so the pinned Gallery card always shows the latest
-  // shot. Its size is read first so the card holds its height from the start
-  // (the masonry measures cards as soon as they're placed). A missing file falls
-  // back to the next-newest photo; if none load, the card renders as text.
+  // shot. Its size is checked first, so a missing file falls back to the
+  // next-newest photo; if none load, the card renders as text.
   async function galleryCover(photos) {
     for (const p of photos.slice().sort(newestFirst)) {
       const src  = p.thumb || p.src;
@@ -347,16 +347,17 @@
   getJSON('./content.json')
     .then(withGalleryCovers)
     .then(data => {
-      // Pinned entries always lead, in their content.json order; the rest run
-      // newest first.
+      // Pinned entries always lead, in their content.json order; the book
+      // being read ("reading": true) comes next; the rest run newest first.
       data.sort((a, b) => (b.pinned === true) - (a.pinned === true) ||
-                          (a.pinned && b.pinned ? 0 : newestFirst(a, b)));
+                          (a.pinned && b.pinned ? 0 :
+                           (b.reading === true) - (a.reading === true) || newestFirst(a, b)));
       entryEls = data.map(makeEntry);
       applyFilter();   // sets visibility, then renders the list
     })
     .catch(() => {
       document.getElementById('feed').innerHTML =
-        '<p class="feed-error">Could not load entries. If opening as a local file in Firefox, run via a local server instead.</p>';
+        '<p class="feed-error">The feed didn’t load. Refresh to try again.</p>';
     });
 
   function makeEntry(item) {
@@ -382,13 +383,14 @@
         ? `<a class="entry-title" href="${item.url}"${target}>${item.title}</a>`
         : `<span class="entry-title entry-title--text">${item.title}</span>`;
 
-    // The card image: an entry's own image (the Archive's is its gallery's
-    // newest photo). Its frame's shape comes from --thumb-ratio: the photo's
-    // own size when known, overridden in style.css for the project cards.
+    // The card image: an entry's own image (a gallery's is its newest photo).
+    // Its frame's shape comes from --thumb-ratio: the photo's own size when
+    // known. Project and gallery cards take theirs from style.css instead.
     let thumbHtml = '';
     if (item.image) {
       const imgAttrs = `class="entry-image" loading="lazy" decoding="async" src="${escAttr(item.image)}"`;
-      const ratio = item.imageSize ? ` style="--thumb-ratio: ${item.imageSize.w} / ${item.imageSize.h}"` : '';
+      const ownRatio = item.imageSize && !item.gallery && !item.project;
+      const ratio = ownRatio ? ` style="--thumb-ratio: ${item.imageSize.w} / ${item.imageSize.h}"` : '';
       // A linked image repeats the title link, so it stays out of the tab order
       // and the accessibility tree; a bare one zooms (lightbox wired below).
       thumbHtml = item.url
@@ -415,7 +417,7 @@
       `</div>`;
 
     if ((item.gallery || item.project) && thumbHtml) {
-      // The Archive and Recursia read like a project on the home page
+      // The Gallery, Archive, Recursia and Metalheart read like a project on the home page
       // (.work-item in css/index.css): image on top, then title, role and
       // results: a count, then what kind of work it is (a project) or when it
       // was last updated (the Archive, from its gallery's newest photo). A

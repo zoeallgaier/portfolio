@@ -80,7 +80,7 @@ main {
   gap: 1rem 1.75rem;
 }
 
-/* An entry's own image (the Archive) makes a card: tinted, round, the image
+/* A post or find with its own image makes a card: tinted, round, the image
    running to its edges. Air sets it apart where it meets the rows. */
 .entry--card {
   gap: 0;
@@ -166,27 +166,6 @@ a.entry-title {
 
 .entry-title--text { cursor: default; }
 
-/* —— Library row: title + author share one line. Title matches every other
-   entry's title (same size/family); only the layout is inline. —— */
-.entry-libline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.7rem;
-  margin-bottom: 1rem;
-}
-
-.entry--library .entry-title {
-  display: inline;
-  margin-bottom: 0;
-}
-
-.entry-author {
-  font-size: clamp(1.02rem, 1.4vw, 1.14rem);   /* matches .entry-note */
-  color: var(--muted);
-  font-weight: 300;
-}
-
 .entry-note {
   max-width: 65ch;           /* a readable measure across the wide column */
   font-size: clamp(1.02rem, 1.4vw, 1.14rem);
@@ -257,7 +236,7 @@ a.entry-caption { transition: color 0.2s; }
 .entry--find .entry-type    { color: var(--type-find);    --icon: var(--icon-find); }
 .entry--library .entry-type { color: var(--type-library); --icon: var(--icon-library); }
 .entry--photo .entry-type   { color: var(--type-photo);   --icon: var(--icon-photo); }
-.entry-type--reading        { --icon: var(--icon-reading) !important; }
+.entry--library .entry-type--reading { --icon: var(--icon-reading); }
 .post-type                  { color: var(--type-post);    --icon: var(--icon-post); }
 
 /* The icon stands in for the word, so the dash between it and the date goes. */
@@ -373,9 +352,9 @@ a.post-type {
 /* The Archive, Recursia and Metalheart are set like a project on the home
    page (.work-item in css/index.css): no card, an image with soft corners on
    top, then a serif title, a muted role line and a dotted row of results.
-   All run the feed's full width, like the cards, at 16:9 (!important beats
-   the inline ratio main.js sets). On phones the Cybershot Gallery alone goes
-   to a tall 2:3 crop, whatever shape the latest photo is. */
+   All run the feed's full width, like the cards, at 16:9 (main.js sets no
+   inline ratio on these). On phones the Cybershot Gallery alone goes to a
+   tall 2:3 crop, whatever shape the latest photo is. */
 .entry--project {
   display: block;
   padding: 0 0 2.5rem;
@@ -386,7 +365,7 @@ a.post-type {
 @media (hover: hover) { .entry--project:hover { background: none; } }
 
 .entry--project .entry-thumb {
-  --thumb-ratio: 16 / 9 !important;
+  --thumb-ratio: 16 / 9;
   border-radius: 16px;
   margin-bottom: 1.25rem;
 }
@@ -459,7 +438,6 @@ a.post-type {
   max-width: 90vw;
   max-height: 90vh;
   border-radius: 3px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
   opacity: 0;                /* main.js adds .is-loaded once the file is in */
   transition: opacity 0.2s ease;
 }
@@ -493,13 +471,12 @@ a.post-type {
   padding-bottom: 3rem;
   border-bottom: 1px solid var(--rule);
   margin-bottom: 3rem;
+  font-size: 0.8125rem;
   animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
 }
 
-.post-meta {
-  font-size: 0.8125rem;
-}
 .post-date,
+.post-sub,
 .post-meta .meta-sep {
   color: var(--muted);
 }
@@ -518,9 +495,9 @@ a.post-type {
 .post-body blockquote b,
 .post-body blockquote strong { color: inherit; }
 
-/* Every block in the post body blur-ins as it scrolls into view (main.js adds
-   .is-revealed via IntersectionObserver, staggering each on-screen batch). Only
-   hide up-front when scripting is on, so no-JS readers still get the full text. */
+/* Every block in the post body blurs in on load (main.js adds .is-revealed in
+   one staggered pass after the title). Only hide up-front when scripting is
+   on, so no-JS readers still get the full text. */
 @media (scripting: enabled) {
   .post-body > * { opacity: 0; }
   .post-body > *.is-revealed {
@@ -541,8 +518,7 @@ a.post-type {
   color: var(--text);
 }
 
-/* Section heading — upright serif, medium; distinct from the big italic h2
-   statement/pull-quote. (Used by written posts.) */
+/* Subheading: upright serif, medium; sits under the big italic h2. */
 .post-body h3 {
   font-family: 'Instrument Serif', serif;
   font-size: clamp(1.4rem, 2.2vw, 1.9rem);
@@ -580,6 +556,40 @@ a.post-type {
   font-style: italic;
 }
 
+/* Who said it: its own line under the quote, upright and small. */
+.post-body blockquote cite {
+  display: block;
+  margin-top: 0.75rem;
+  font-style: normal;
+  font-size: 0.8125rem;
+}
+
+/* The author's own question set apart from the text. Serif italic, no rule,
+   so it never reads as a quotation from a source. */
+.post-body .pull {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  line-height: 1.35;
+  color: var(--text);
+  margin: 2rem 0;
+}
+
+/* A list the author set in bold. */
+.post-body .list-strong { font-weight: 700; }
+
+/* Section break: a centered row of three asterisks. */
+.post-body hr {
+  border: 0;
+  margin: 2.5rem 0;
+  text-align: center;
+  color: var(--muted);
+}
+.post-body hr::after {
+  content: '* * *';
+  letter-spacing: 0.5em;
+}
+
 /* Litany stanzas (e.g. the grievance refrains in "The Sound of Freedom") — set
    in the display serif, italic, so they read as refrains against the sans body. */
 .post-body .litany {
@@ -603,8 +613,6 @@ a.post-type {
 .post-body figcaption {
   margin-top: 0.6rem;
   font-size: 0.8125rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -631,7 +639,7 @@ a.post-type {
 /* —— Clearing the Menu toggle —— Desktop: every page starts a set 1.5rem
    below the toggle's bottom edge (its geometry lives in css/base.css).
    Phones (to 768px): the in-flow top bar already clears it, so posts only
-   need their phone padding from there down, not just below 680px. */
+   need their phone padding. */
 @media (min-width: 769px) {
   :root { --toggle-clear: calc(var(--sidebar-gap) + 3rem + var(--toggle-size) / 2 + 1.5rem); }
   main:has(> .feed) { padding-top: calc(var(--toggle-clear) - 2.5rem); } /* the feed adds 2.5rem */
@@ -679,6 +687,9 @@ a.post-type {
   bottom: clamp(0.3rem, 0.8vw, 0.6rem);
   font-size: 0.75rem;
   letter-spacing: 0.01em;
+  line-height: 1.3;
+  text-align: right;
+  white-space: pre-line;       /* caption, then date on its own line */
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   pointer-events: none;        /* taps fall through to the photo (zoom) */
@@ -730,8 +741,8 @@ a.post-type {
   }
 }
 
-/* —— Mobile —— */
-@media (max-width: 680px) {
+/* —— Mobile —— (768px, same as the top bar and the shared nav) */
+@media (max-width: 768px) {
   /* Phones: a 16px gutter, tighter gaps. */
   .feed {
     --gutter: 16px;
@@ -751,7 +762,7 @@ a.post-type {
     padding: 1.25rem var(--gutter) 1.2rem;
   }
   .entry--project { padding-bottom: 1.75rem; }
-  .entry--gallery .entry-thumb { --thumb-ratio: 2 / 3 !important; }
+  .entry--gallery .entry-thumb { --thumb-ratio: 2 / 3; max-height: 85svh; }   /* never taller than the screen on wide phones / small tablets */
 
   /* Image entries stack: the image across the top, the text under it. */
   .entry--split { grid-template-columns: minmax(0, 1fr); }
@@ -764,8 +775,7 @@ a.post-type {
 
   /* Smaller type on phones. */
   .entry-title { font-size: 1.5rem; }
-  .entry-note,
-  .entry-author { font-size: 0.95rem; }
+  .entry-note { font-size: 0.95rem; }
   .entry-meta { font-size: 0.75rem; }
 
   .post-wrap {

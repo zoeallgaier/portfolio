@@ -81,6 +81,16 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://zoeallgaier.com/marginalia/posts/gallery.html</loc>
+    <lastmod>2026-11-30</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://zoeallgaier.com/marginalia/posts/archive.html</loc>
+    <lastmod>2026-12-12</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://zoeallgaier.com/marginalia/posts/on-irony.html</loc>
     <lastmod>2026-12-10</lastmod>
     <priority>0.6</priority>

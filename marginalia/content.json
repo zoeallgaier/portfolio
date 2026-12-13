@@ -5,7 +5,7 @@
         "title": "Cybershot Gallery",
         "url": "posts/gallery.html",
         "gallery": "./photos.json",
-        "note": "Everything I shoot on my Sony Cyber-shot.",
+        "note": "Everything I shoot on my Sony Cybershot.",
         "date": "2026-11-24",
         "tags": [
             "art"
@@ -83,7 +83,7 @@
     },
     {
         "type": "find",
-        "title": "How Ugly Was T. rex? – Brian Engh",
+        "title": "How Ugly Was T. rex? by Brian Engh",
         "url": "https://www.youtube.com/watch?v=_7QEZOFMQco&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=99",
         "date": "2026-02-05",
         "tags": [
@@ -94,7 +94,7 @@
     },
     {
         "type": "find",
-        "title": "Coding the Vibes – Anton Repponen",
+        "title": "Coding the Vibes by Anton Repponen",
         "url": "https://www.youtube.com/watch?v=a-TlUMg7kMg&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=91",
         "date": "2026-10-06",
         "tags": [
@@ -149,7 +149,7 @@
     },
     {
         "type": "find",
-        "title": "A Modern Look at Dilophosaurus – Brian Engh",
+        "title": "A Modern Look at Dilophosaurus by Brian Engh",
         "url": "https://www.youtube.com/watch?v=y7jSOp2mr2s&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=101",
         "date": "2026-06-16",
         "tags": [
@@ -160,7 +160,7 @@
     },
     {
         "type": "find",
-        "title": "Posthuman Knowledge – Rosi Braidotti",
+        "title": "Posthuman Knowledge by Rosi Braidotti",
         "url": "https://www.youtube.com/watch?v=0CewnVzOg5w&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=27",
         "date": "2026-03-25",
         "tags": [
@@ -180,7 +180,7 @@
     },
     {
         "type": "find",
-        "title": "Who Is Civilization For? – Jaron Lanier",
+        "title": "Who Is Civilization For? by Jaron Lanier",
         "url": "https://www.youtube.com/watch?v=rGqiswuJuQI&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=43",
         "date": "2026-01-28",
         "tags": [
@@ -191,7 +191,7 @@
     },
     {
         "type": "find",
-        "title": "The Fractals at the Heart of African Designs – Ron Eglash",
+        "title": "The Fractals at the Heart of African Designs by Ron Eglash",
         "url": "https://www.youtube.com/watch?v=7n36qV4Lk94&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=20",
         "date": "2026-01-14",
         "tags": [
@@ -215,7 +215,7 @@
         "type": "find",
         "title": "A New Spinosaurus?!",
         "url": "https://www.science.org/doi/10.1126/science.adx5486",
-        "note": "Spinosaurus mirabilis! A literal Heron from Hell. ",
+        "note": "<i>Spinosaurus mirabilis</i>! A literal Heron from Hell.",
         "date": "2026-06-24",
         "tags": [
             "paleontology",
@@ -236,7 +236,7 @@
     },
     {
         "type": "find",
-        "title": "Dysphoria Mundi – Paul B. Preciado",
+        "title": "Dysphoria Mundi by Paul B. Preciado",
         "url": "https://www.youtube.com/watch?v=SomTT3n5hjQ&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=83&t=196s",
         "note": "Politics, subjectivation, and experience. Dysphoria Mundi, his latest book, is a must-read.",
         "date": "2026-05-07",
@@ -259,7 +259,7 @@
         ]
     },
     {
-        "type": "post",
+        "type": "find",
         "title": "Eidolon",
         "url": "https://bitter-voice-1fe2.zoeallgaier.workers.dev/",
         "note": "A sci-fi universe I’ve been building. ‘Silica-bio’ weapons, an isolated Alaskan research facility, and a Coast Guard evacuation. Prototype playable.",
@@ -459,7 +459,7 @@
         "tags": [
             "books",
             "theory",
-            "political"
+            "politics"
         ]
     },
     {
@@ -769,7 +769,7 @@
     {
         "type": "library",
         "title": "Living on Earth",
-        "note": "Peter Godfrey-Smith",
+        "note": "Peter Godfrey-Smith (2024)",
         "date": "2026-06-27",
         "reading": true,
         "tags": [
