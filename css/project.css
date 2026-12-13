@@ -451,19 +451,8 @@ video {
   aspect-ratio: auto;
 }
 
-/* Each piece carries the date its file was made, in a quiet line under it
-   (kept off the art, where signatures sit in the corners). */
 .gallery--single .piece {
   margin: 0;
-  background: var(--bg);
-}
-
-.piece-date {
-  padding: 0.6rem var(--gutter) 0.9rem;
-  text-align: right;
-  font-size: 0.75rem;
-  letter-spacing: 0.01em;
-  color: var(--muted);
   background: var(--bg);
 }
 
