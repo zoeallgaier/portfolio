@@ -33,7 +33,8 @@ main {
 }
 
 /* Board fades out for a beat while a filter change re-flows the columns. */
-.feed.is-switching { opacity: 0; }
+.feed.is-switching,
+.feed-work.is-switching { opacity: 0; }
 
 /* Phone-only top bar (monogram), injected by main.js. Off on desktop, where
    the Menu toggle holds that corner. */
@@ -205,13 +206,17 @@ a.entry-caption { transition: color 0.2s; }
 
 /* —— Type —— an icon in the type hue, set before the date. The type word stays
    in the markup for screen readers; the icon is drawn from --icon as a mask so
-   it takes the hue as currentColor. */
+   it takes the hue as currentColor. One family: a 24 grid, a 1.75 round stroke,
+   light enough to sit beside the serif italic tabs. */
 :root {
-  --icon-post: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E");
-  --icon-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E");
-  --icon-library: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20'/%3E%3C/svg%3E");
-  --icon-reading: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E");
-  --icon-photo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E");
+  /* Post: a fountain-pen nib, tilted to write. */
+  --icon-post: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg stroke-width='1.46' transform='translate(12 12) scale(1.2) rotate(45) translate(-12 -13.5)'%3E%3Cpath d='M12 22.5 6.5 14.5 8.5 8h7l2 6.5Z'/%3E%3Cpath d='M12 22.5v-7'/%3E%3Ccircle cx='12' cy='13.2' r='1.1'/%3E%3Cpath d='M9.5 8V4.5h5V8'/%3E%3C/g%3E%3C/svg%3E");
+  /* Find: a manicule, the hand readers drew in the margin to say look here. */
+  --icon-find: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='8' width='3.5' height='12' rx='1'/%3E%3Cpath d='M5.5 9.5 9 7.5h11.25a1.75 1.75 0 0 1 0 3.5H13a1.5 1.5 0 0 1 0 3h-.5a1.5 1.5 0 0 1 0 3H12a1.25 1.25 0 0 1 0 2.5H8.5l-3-1'/%3E%3Cpath d='M13 14h-2.5M12.5 17H10'/%3E%3C/svg%3E");
+  /* Library: a closed book, sized to the open one (--icon-reading), a label on its cover. */
+  --icon-library: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12'/%3E%3Cpath d='M9.5 7.5h5'/%3E%3C/svg%3E");
+  --icon-reading: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E");
+  --icon-photo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E");
 }
 
 .entry-type,
@@ -222,8 +227,7 @@ a.entry-caption { transition: color 0.2s; }
   color: var(--muted);
 }
 .entry-type::before,
-.post-type::before,
-.feed-filter-label::before {
+.post-type::before {
   content: '';
   flex: none;
   width: 0.95rem;
@@ -261,66 +265,62 @@ a.post-type {
   a.post-type:hover { background-color: color-mix(in srgb, currentColor 14%, transparent); }
 }
 
-/* —— Filter chip —— Names the type the board is narrowed to; tapping it
-   brings everything back. Set like the Menu toggle (serif italic capsule),
-   the word in its type hue. */
-.feed-filter {
+/* —— Tabs —— Sit between the art projects and the feed and narrow the feed
+   to one type (main.js). Set like the Menu toggle: serif italic capsules.
+   The active tab takes a soft tint and, for a type, its hue and icon. */
+.feed-tabs {
   max-width: 880px;          /* lines up with the feed */
-  margin: 2.5rem auto -0.5rem;
+  margin: 2.5rem auto 0;
   padding-inline: 1.5rem;
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;          /* phones: scroll sideways rather than wrap */
+  scrollbar-width: none;
   animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.feed-filter[data-type="post"]    { --chip: var(--type-post);    --icon: var(--icon-post); }
-.feed-filter[data-type="find"]    { --chip: var(--type-find);    --icon: var(--icon-find); }
-.feed-filter[data-type="library"] { --chip: var(--type-library); --icon: var(--icon-library); }
-.feed-filter[data-type="photo"]   { --chip: var(--type-photo);   --icon: var(--icon-photo); }
-.feed-filter-label { display: inline-flex; align-items: center; gap: 0.5rem; }
-.feed-filter-label::before { width: 1.05rem; height: 1.05rem; }
+.feed-tabs::-webkit-scrollbar { display: none; }
+.feed-work:not([hidden]) + .feed-tabs { margin-top: 0.5rem; }
+.feed-tabs + .feed { margin-top: 1.25rem; }
 
-.feed-filter-clear {
+.feed-tab {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  height: var(--toggle-size);
-  padding: 0 1.1rem 0 1.2rem;
-  border: 0;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-  color: var(--chip, var(--text));
+  color: var(--muted);
   font-family: 'Instrument Serif', serif;
   font-style: italic;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   line-height: 1;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.2s, transform 0.15s;
+  transition: background-color 0.2s, color 0.2s, transform 0.15s;
 }
-.feed-filter-clear:focus-visible { border-radius: 999px; }
-.feed-filter-clear:active { transform: scale(0.94); transition-duration: 0.08s; }
-@media (hover: hover) {
-  .feed-filter-clear:hover { background: color-mix(in srgb, var(--text) 9%, transparent); }
-}
-
-/* Two hairlines crossed into an ×, drawn like the Menu toggle's. */
-.feed-filter-x {
-  position: relative;
-  flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
-  color: var(--muted);
-}
-.feed-filter-x::before,
-.feed-filter-x::after {
+.feed-tab[data-type="post"]    { --tab: var(--type-post);    --icon: var(--icon-post); }
+.feed-tab[data-type="find"]    { --tab: var(--type-find);    --icon: var(--icon-find); }
+.feed-tab[data-type="library"] { --tab: var(--type-library); --icon: var(--icon-library); }
+.feed-tab[data-type]::before {
   content: '';
-  position: absolute;
-  inset: 50% 0 auto;
-  height: 1.5px;
-  margin-top: -0.75px;
-  border-radius: 1px;
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
   background: currentColor;
-  rotate: 45deg;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+          mask: var(--icon) center / contain no-repeat;
 }
-.feed-filter-x::after { rotate: -45deg; }
+.feed-tab.is-active {
+  color: var(--tab, var(--text));
+  background: color-mix(in srgb, var(--tab, var(--text)) 12%, transparent);
+}
+.feed-tab:focus-visible { border-radius: 999px; }
+.feed-tab:active { transform: scale(0.94); transition-duration: 0.08s; }
+@media (hover: hover) {
+  .feed-tab:not(.is-active):hover {
+    color: var(--text);
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+  }
+}
 
 
 /* —— Card image —— The frame takes its shape from --thumb-ratio (a square
@@ -349,19 +349,27 @@ a.post-type {
   cursor: zoom-in;           /* a bare photo zooms; linked ones sit under the title link */
 }
 
-/* The Archive, Recursia and Metalheart are set like a project on the home
-   page (.work-item in css/index.css): no card, an image with soft corners on
-   top, then a serif title, a muted role line and a dotted row of results.
-   All run the feed's full width, like the cards, at 16:9 (main.js sets no
-   inline ratio on these). On phones the Cybershot Gallery alone goes to a
-   tall 2:3 crop, whatever shape the latest photo is. */
+/* The Cybershot Gallery, Recursia, Metalheart and the Archive are set exactly
+   like a project on the home page (.work-item in css/index.css): no card, a
+   16:9 image with soft corners on top, then a serif title, a muted role line
+   and a dotted row of results. main.js sets no inline ratio on these. */
 .entry--project {
   display: block;
-  padding: 0 0 2.5rem;
+  padding: 2rem;
   border-bottom: none;
 }
-.entry--project + .entry { margin-top: 0.5rem; }
-.entry--project:active { background: none; scale: 0.985; }
+
+/* The projects grid: full width above the feed, two up, each card half the
+   page with a 2rem inset. The same grid and sizes as the home page's work
+   (.work and .work-item in css/index.css). One up on phones, as on home. */
+.feed-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.5rem;   /* + the card's 2rem puts the first image where the feed starts */
+  transition: opacity 0.16s ease;   /* cross-fade on filter change (see switchFeed) */
+}
+.feed-work[hidden] { display: none; }
+.entry--project:active { background: none; }
 @media (hover: hover) { .entry--project:hover { background: none; } }
 
 .entry--project .entry-thumb {
@@ -398,7 +406,7 @@ a.post-type {
   clip-path: inset(0 0 0 1.4em);
 }
 .entry-results li::before {
-  content: '•';
+  content: '·';
   display: inline-block;
   width: 1.4em;
   text-align: center;
@@ -749,11 +757,14 @@ a.post-type {
     max-width: none;
     margin-block: 0 2.5rem;
   }
-  .feed-filter {
+  .feed-tabs {
     max-width: none;
     padding-inline: 16px;
-    margin: 0 0 0.75rem;
+    margin-top: 0;
   }
+  .feed-work:not([hidden]) + .feed-tabs { margin-top: 0.25rem; }
+  .feed-tabs + .feed { margin-top: 0.75rem; }
+  .feed-tab { font-size: 1.1rem; padding: 0.5rem 0.9rem; }
 
   /* Rows bleed past the gutter so the hairline and the press tint run edge
      to edge. */
@@ -761,8 +772,8 @@ a.post-type {
     margin-inline: calc(-1 * var(--gutter));
     padding: 1.25rem var(--gutter) 1.2rem;
   }
-  .entry--project { padding-bottom: 1.75rem; }
-  .entry--gallery .entry-thumb { --thumb-ratio: 2 / 3; max-height: 85svh; }   /* never taller than the screen on wide phones / small tablets */
+  .feed-work { grid-template-columns: 1fr; margin-top: 0; }
+  .entry--project { padding: 1.5rem; }
 
   /* Image entries stack: the image across the top, the text under it. */
   .entry--split { grid-template-columns: minmax(0, 1fr); }

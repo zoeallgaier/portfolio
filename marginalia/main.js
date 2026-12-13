@@ -224,16 +224,16 @@
   /* —— Feed (index only) —— */
   if (!document.getElementById('feed')) return;
 
-  /* —— Filtering by type —— Each card's type word ("post", "find", …) is a
-     link to ?filter=…, so tapping it narrows the board to that type, and a
-     chip over the board names the filter and clears it. The board switches in
-     place (no reload, no white flash) while ?filter= stays a real deep link
-     via pushState; the type words on post pages simply navigate here. —— */
-  const FILTERS = {            // ?filter= value → entry type + chip label
+  /* —— Filtering by type —— A tab bar between the art projects and the feed
+     narrows the feed to one type; each card's type icon is a link to the
+     same ?filter=…, and tapping it again goes back to everything. The art
+     grid stays put whatever the filter. The board switches in place (no
+     reload, no white flash) while ?filter= stays a real deep link via
+     pushState; the type icons on post pages simply navigate here. —— */
+  const FILTERS = {            // ?filter= value → entry type + tab label
     posts:   { type: 'post',    label: 'Posts' },
     finds:   { type: 'find',    label: 'Finds' },
     library: { type: 'library', label: 'Library' },
-    photos:  { type: 'photo',   label: 'Photos' },
   };
   const filterForType = type => Object.keys(FILTERS).find(f => FILTERS[f].type === type);
   const currentFilter = () => {
@@ -242,16 +242,33 @@
   };
 
   const feedEl = document.getElementById('feed');
+
+  // Project cards get their own full-width grid above the feed, built like
+  // the home page's work grid (.work in css/index.css): two up on desktop,
+  // one up on phones, the same size as home's.
+  feedEl.insertAdjacentHTML('beforebegin', '<section class="feed-work" aria-label="Projects" hidden></section>');
+  const workEl = feedEl.previousElementSibling;
+
+  // The tab bar, between the projects and the feed. Real links, so each tab
+  // works without JS and opens in a new tab on a modified click.
+  const tab = (f, label, type) =>
+    `<a class="feed-tab" href="${f ? `?filter=${f}` : location.pathname}"` +
+      (type ? ` data-type="${type}"` : '') + ` data-filter="${f || ''}">${label}</a>`;
   feedEl.insertAdjacentHTML('beforebegin',
-    '<div class="feed-filter" hidden>' +
-      '<button type="button" class="feed-filter-clear">' +
-        '<span class="feed-filter-label"></span>' +
-        '<span class="feed-filter-x" aria-hidden="true"></span>' +
-      '</button>' +
+    // A div, not a nav: css/base.css styles every <nav> as the site menu.
+    '<div class="feed-tabs" role="navigation" aria-label="Filter entries">' +
+      tab(null, 'All') +
+      Object.keys(FILTERS).map(f => tab(f, FILTERS[f].label, FILTERS[f].type)).join('') +
     '</div>');
-  const chip      = feedEl.previousElementSibling;
-  const chipLabel = chip.querySelector('.feed-filter-label');
-  chip.querySelector('button').addEventListener('click', () => setFilter(null));
+  const tabsEl = feedEl.previousElementSibling;
+  const tabEls = [...tabsEl.querySelectorAll('.feed-tab')];
+
+  tabsEl.addEventListener('click', e => {
+    const link = e.target.closest('a.feed-tab');
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setFilter(link.dataset.filter || null);
+  });
 
   let activeFilter = currentFilter();
 
@@ -260,7 +277,11 @@
     history.pushState({ filter: f }, '', f ? `?filter=${f}` : location.pathname);
     activeFilter = f;
     switchFeed(applyFilter);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // From a type icon far down the feed, bring the tabs back into view.
+    if (tabsEl.getBoundingClientRect().top < 0) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      tabsEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
   }
 
   // Tapping the type of the filter you're already in goes back to everything.
@@ -279,28 +300,32 @@
 
   function applyFilter() {
     const type = activeFilter && FILTERS[activeFilter].type;
-    entryEls.forEach(entry => { entry.hidden = !!type && entry.dataset.type !== type; });
+    entryEls.forEach(entry => {
+      entry.hidden = !!type && entry.dataset.type !== type &&
+                     !entry.classList.contains('entry--project');   // the art stays
+    });
 
-    chip.hidden = !activeFilter;
-    if (activeFilter) {
-      chip.dataset.type = type;
-      chipLabel.textContent = FILTERS[activeFilter].label;
-      chip.querySelector('button').setAttribute('aria-label', `Showing ${FILTERS[activeFilter].label.toLowerCase()}. Show all entries`);
-    }
+    tabEls.forEach(t => {
+      const on = (t.dataset.filter || null) === activeFilter;
+      t.classList.toggle('is-active', on);
+      if (on) t.setAttribute('aria-current', 'true');
+      else t.removeAttribute('aria-current');
+    });
 
     renderList();   // re-lay the list with only the now-visible entries
   }
 
-  /* Cross-fade the board on a filter change: fade out, re-flow,
-     fade back — softer than an instant snap. Skipped under reduced motion. */
+  /* Cross-fade the feed on a filter change: fade out, re-flow,
+     fade back — softer than an instant snap. Skipped under reduced motion.
+     The art grid above the tabs never changes, so it holds still. */
   function switchFeed(mutate) {
-    const feed    = document.getElementById('feed');
+    const boards  = [feedEl];
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!feed || reduced) { mutate(); return; }
-    feed.classList.add('is-switching');
+    if (reduced) { mutate(); return; }
+    boards.forEach(b => b.classList.add('is-switching'));
     setTimeout(() => {
       mutate();
-      requestAnimationFrame(() => feed.classList.remove('is-switching'));
+      requestAnimationFrame(() => boards.forEach(b => b.classList.remove('is-switching')));
     }, 160);
   }
 
@@ -311,13 +336,17 @@
   let entryEls = [];
 
   function renderList() {
-    const feed = document.getElementById('feed');
-    if (!feed || !entryEls.length) return;
-    feed.textContent = '';
-    entryEls.filter(el => !el.hidden).forEach((el, i) => {
+    if (!entryEls.length) return;
+    // The art grid is laid once: a filter never touches it, and re-adding
+    // its cards would replay their blur-in.
+    const firstRender = !workEl.children.length;
+    const isProject = el => el.classList.contains('entry--project');
+    feedEl.textContent = '';
+    entryEls.filter(el => !el.hidden && (firstRender || !isProject(el))).forEach((el, i) => {
       el.style.animationDelay = Math.min(i * 0.06, 0.9).toFixed(2) + 's';
-      feed.appendChild(el);
+      (isProject(el) ? workEl : feedEl).appendChild(el);
     });
+    workEl.hidden = !workEl.children.length;
   }
 
   /* Load entries */
@@ -432,9 +461,6 @@
       const results = [count, after, !item.gallery && item.years]
         .filter(Boolean).map(r => `<li>${r}</li>`).join('');
       el.classList.add('entry--project');
-      // The Cybershot Gallery goes tall on phones; the Archive ("project")
-      // keeps the projects' 16:9.
-      if (item.gallery && !item.project) el.classList.add('entry--gallery');
       el.innerHTML =
         thumbHtml +
         `<div class="entry-body">` +
