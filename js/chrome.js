@@ -21,6 +21,7 @@
     ['/evergreen.html', 'EverGREEN'],
     ['/ylac.html',      'YLAC Signage'],
     ['/psb25.html',     'PSB 2025'],
+    ['/cyberdefense.html', 'CyberDefense'],
     ['/uvusoccer.html', 'UCCU Stadium'],
     ['/hipower.html',   'HIPOWER'],
     ['/anyhour.html',   'Any Hour'],

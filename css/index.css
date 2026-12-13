@@ -1,4 +1,21 @@
 
+/* ── Signature ── Phones only, top-left, matching Marginalia's top bar
+   (size, inset, scrolls away with the page). Laid over the top of the page
+   rather than in flow, so the hero stays centred. On desktop it's already
+   the masthead of the sidebar menu. Dark mode swaps the image (base.css). */
+.home-sig { display: none; }
+
+@media (max-width: 768px) {
+  .home-sig {
+    display: block;
+    position: absolute;
+    top: calc(1.5rem + env(safe-area-inset-top, 0px));
+    left: calc(1.5rem + env(safe-area-inset-left, 0px));
+    z-index: 1;
+  }
+  .home-sig .nav-logo img { display: block; width: 28px; height: 28px; }
+}
+
 /* ── Hero ──
    Transparent: the glow behind it belongs to the sitewide
    backdrop now (js/backdrop.js, .backdrop in base.css), which stays put while
@@ -152,6 +169,14 @@
 .work.is-staged > .work-item.is-in {
   opacity: 1;
   translate: none;
+}
+
+/* An odd card out closes the grid centred under the pair above it, at the
+   same width, rather than hanging off the left column. */
+.work-item:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 50%;
 }
 
 .work-media {
@@ -328,4 +353,6 @@ footer.footer-unruled { border-top: none; }
   .work-item {
     padding: 1.5rem;
   }
+
+  .work-item:last-child:nth-child(odd) { width: auto; }
 }

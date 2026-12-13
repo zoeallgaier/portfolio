@@ -716,6 +716,38 @@ video {
   .live-screen-wide .live-cap a { margin-left: 0; }
 }
 
+/* ── Playable hero (cyberdefense.html) ──
+   The game takes the hero's place: the same click-to-play poster as the live
+   screens, edge to edge with no bezel, on the game's own ink so the void runs
+   out to the edges. 16:10 on a wide window, 4:5 on a phone, where the poster
+   opens the game full screen instead. The poster is a looping clip of a
+   wave, cut to the board alone, with a phone crop of its own. */
+.project-game .live-frame {
+  --bezel: 0px;
+  --bezel-r: 0px;
+  aspect-ratio: 16 / 10;
+  max-height: 88svh;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #0a0707;
+}
+
+.project-game .live-frame iframe,
+.project-game .live-poster { background: #0a0707; }
+
+.project-game .live-poster video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .project-game .live-frame { aspect-ratio: 4 / 5; }
+}
+
 /* ── Live before / after (uvu-web.html) ──
    The same bezel as the signage. Each site gets a pair: the old page
    (archived) beside the redesign. Each starts as its screenshot; "Try it
