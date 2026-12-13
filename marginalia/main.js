@@ -8,7 +8,7 @@
     if (main && !document.querySelector('.app-topbar')) {
       main.insertAdjacentHTML('beforebegin',
         '<header class="app-topbar">' +
-          '<a class="nav-logo" href="/" aria-label="Zoe Allgaier — Home">' +
+          '<a class="nav-logo" href="/" aria-label="Zoe Allgaier – Home">' +
             '<img src="/icons/mono-dark.png" alt=""></a>' +
         '</header>');
     }
@@ -284,7 +284,7 @@
     if (activeFilter) {
       chip.dataset.type = type;
       chipLabel.textContent = FILTERS[activeFilter].label;
-      chip.querySelector('button').setAttribute('aria-label', `Showing ${FILTERS[activeFilter].label.toLowerCase()} — show all entries`);
+      chip.querySelector('button').setAttribute('aria-label', `Showing ${FILTERS[activeFilter].label.toLowerCase()} – show all entries`);
     }
 
     renderList();   // re-lay the list with only the now-visible entries

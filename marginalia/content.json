@@ -83,7 +83,7 @@
     },
     {
         "type": "find",
-        "title": "How Ugly Was T. rex? — Brian Engh",
+        "title": "How Ugly Was T. rex? – Brian Engh",
         "url": "https://www.youtube.com/watch?v=_7QEZOFMQco&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=99",
         "date": "2026-02-05",
         "tags": [
@@ -94,7 +94,7 @@
     },
     {
         "type": "find",
-        "title": "Coding the Vibes — Anton Repponen",
+        "title": "Coding the Vibes – Anton Repponen",
         "url": "https://www.youtube.com/watch?v=a-TlUMg7kMg&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=91",
         "date": "2026-10-06",
         "tags": [
@@ -149,7 +149,7 @@
     },
     {
         "type": "find",
-        "title": "A Modern Look at Dilophosaurus — Brian Engh",
+        "title": "A Modern Look at Dilophosaurus – Brian Engh",
         "url": "https://www.youtube.com/watch?v=y7jSOp2mr2s&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=101",
         "date": "2026-06-16",
         "tags": [
@@ -160,7 +160,7 @@
     },
     {
         "type": "find",
-        "title": "Posthuman Knowledge — Rosi Braidotti",
+        "title": "Posthuman Knowledge – Rosi Braidotti",
         "url": "https://www.youtube.com/watch?v=0CewnVzOg5w&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=27",
         "date": "2026-03-25",
         "tags": [
@@ -180,7 +180,7 @@
     },
     {
         "type": "find",
-        "title": "Who Is Civilization For? — Jaron Lanier",
+        "title": "Who Is Civilization For? – Jaron Lanier",
         "url": "https://www.youtube.com/watch?v=rGqiswuJuQI&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=43",
         "date": "2026-01-28",
         "tags": [
@@ -191,7 +191,7 @@
     },
     {
         "type": "find",
-        "title": "The Fractals at the Heart of African Designs — Ron Eglash",
+        "title": "The Fractals at the Heart of African Designs – Ron Eglash",
         "url": "https://www.youtube.com/watch?v=7n36qV4Lk94&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=20",
         "date": "2026-01-14",
         "tags": [
@@ -236,7 +236,7 @@
     },
     {
         "type": "find",
-        "title": "Dysphoria Mundi — Paul B. Preciado",
+        "title": "Dysphoria Mundi – Paul B. Preciado",
         "url": "https://www.youtube.com/watch?v=SomTT3n5hjQ&list=PL4LnAs9Yxm_6Hd9PyGderORHwtIGydFih&index=83&t=196s",
         "note": "Politics, subjectivation, and experience. Dysphoria Mundi, his latest book, is a must-read.",
         "date": "2026-05-07",
@@ -273,7 +273,7 @@
         "type": "find",
         "title": "The Nature of the Last Universal Common Ancestor and Its Impact on the Early Earth System",
         "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11383801/",
-        "note": "Research on LUCA — the science that opens Recursia.",
+        "note": "Research on LUCA: the science that opens Recursia.",
         "date": "2026-05-05",
         "tags": [
             "biology",
@@ -306,7 +306,7 @@
         "type": "post",
         "title": "Symbioticism",
         "url": "posts/symbioticism.html",
-        "note": "On the interdependence of all life — extinction events past and present, the Holocene crisis unfolding now, and why the systems we use, not humanity itself, are the problem.",
+        "note": "On the interdependence of all life: extinction events past and present, the Holocene crisis unfolding now, and why the systems we use, not humanity itself, are the problem.",
         "date": "2025-03-27",
         "tags": [
             "essay",
@@ -319,7 +319,7 @@
         "type": "post",
         "title": "Is Homelessness a Choice?",
         "url": "posts/homelessness.html",
-        "note": "On the moral failures of reducing homelessness to personal choice — what the data actually says, and why empathy is where any real solution has to start.",
+        "note": "On the moral failures of reducing homelessness to personal choice: what the data actually says, and why empathy is where any real solution has to start.",
         "date": "2024-01-19",
         "tags": [
             "essay",
@@ -411,7 +411,7 @@
         "type": "post",
         "title": "I’m Creating My Own Social Media",
         "url": "posts/social-media.html",
-        "note": "Three reasons I left Instagram, TikTok, and everything else — and what I’m doing instead.",
+        "note": "Three reasons I left Instagram, TikTok, and everything else, and what I’m doing instead.",
         "date": "2025-07-07",
         "tags": [
             "essay",
