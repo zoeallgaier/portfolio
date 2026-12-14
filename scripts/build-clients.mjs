@@ -509,6 +509,13 @@ function filesList(m, page, dir, from, html, files) {
   // shows in its file's name (draft, signed).
   const kind = f => `${f.ext.toUpperCase()} · ${fmtSize(f.size)}`;
   const cards = [];
+  // The estimate (client.json billing.estimate, in hours): a card to read, not a download.
+  const est = Number(m.billing?.estimate), rate = Number(m.billing?.rate);
+  if (est > 0) {
+    const cost = rate > 0 ? `$${Math.round(est * rate).toLocaleString('en-US')} at $${rate} an hour` : '';
+    cards.push(`<li class="files-card files-estimate"><span class="files-name">Estimate: ${est} hours</span>`
+      + (cost ? `<span class="files-meta">${attr(cost)}</span>` : '') + '</li>');
+  }
   const contract = contractFor(m, dir, files);
   if (contract) cards.push(card(contract.f, 'Download contract', kind(contract.f), contract.name, 'files-contract'));
   // Invoices: every file in Docs/ named "Invoice…", oldest first.
