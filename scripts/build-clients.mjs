@@ -505,19 +505,21 @@ function filesList(m, page, dir, from, html, files) {
     `<li class="files-card ${cls}" data-sealed="${f.id}" data-key="${f.key}" data-type="${attr(f.type)}" data-name="${attr(name)}">`
     + `<button type="button" class="files-name" data-download>${attr(label)}</button>`
     + (meta ? `<span class="files-meta">${attr(meta)}</span>` : '') + '</li>';
+  // Every card alike: "Download <what>", then "PDF · 61 KB". A contract's stage
+  // shows in its file's name (draft, signed).
+  const kind = f => `${f.ext.toUpperCase()} · ${fmtSize(f.size)}`;
   const cards = [];
   const contract = contractFor(m, dir, files);
-  // Just the label: its stage shows in the file's name (draft, signed).
-  if (contract) cards.push(card(contract.f, 'Download contract', '', contract.name, 'files-contract'));
+  if (contract) cards.push(card(contract.f, 'Download contract', kind(contract.f), contract.name, 'files-contract'));
   // Invoices: every file in Docs/ named "Invoice…", oldest first.
-  const day = d => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   for (const f of files.filter(x => /^Docs\/invoice[^/]*\.(pdf|docx|xlsx)$/i.test(x.rel) && !x.archived).sort((a, b) => a.rel.localeCompare(b.rel, 'en', { numeric: true }))) {
     const base = path.basename(f.rel).replace(/\.[^.]+$/, '');
-    cards.push(card(f, `Download ${base.replace(/^invoice/i, 'invoice')}`, `${day(f.updated)} · ${fmtSize(f.size)}`, `${m.name} ${base}${path.extname(f.rel)}`, 'files-invoice'));
+    cards.push(card(f, `Download ${base.replace(/^invoice/i, 'invoice')}`, kind(f), `${m.name} ${base}${path.extname(f.rel)}`, 'files-invoice'));
   }
   const { title, dir: pdfDir, file } = printPlan(from, html);
   const pdf = files.find(x => x.rel === `${path.relative(dir, pdfDir).split(path.sep).join('/')}/${file}`);
-  if (pdf) cards.push(card(pdf, 'Download PDF', `${page.title || title} · ${fmtSize(pdf.size)}`, file, 'files-whole'));
+  const what = page.title || title;
+  if (pdf) cards.push(card(pdf, `Download ${what[0].toLowerCase() + what.slice(1)}`, kind(pdf), file, 'files-whole'));
   for (const l of (m.pages || []).filter(p => /^https?:\/\//i.test(p.url || ''))) {
     cards.push(`<li class="files-card files-link"><a class="files-name" href="${attr(l.url)}" target="_blank" rel="noopener">${attr(l.title || l.url)}</a>`
       + `<span class="files-meta">Opens ${attr(new URL(l.url).host.replace(/^www\./, ''))}</span></li>`);
