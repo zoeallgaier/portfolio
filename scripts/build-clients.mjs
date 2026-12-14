@@ -490,13 +490,12 @@ function printPDF(m, from, html) {
 function contractFor(m, dir, files) {
   const at = rel => files.find(f => f.rel === rel && !f.archived);
   const signed = at('Docs/Contract (signed).pdf');
-  if (signed) return { f: signed, meta: 'Signed', name: `${m.name} creative services agreement (signed).pdf` };
+  if (signed) return { f: signed, name: `${m.name} creative services agreement (signed).pdf` };
   const unsigned = at('Docs/Contract.pdf');
   if (!unsigned) return null;
   const sent = readJSON(path.join(dir, 'Docs', '.docusign.json'), null);
   const out = sent && !sent.test && !['declined', 'voided', 'completed'].includes(sent.status);
-  return { f: unsigned, meta: out ? 'Sent to you to sign through DocuSign; look for its email' : 'Draft',
-           name: `${m.name} creative services agreement${out ? '' : ' (draft)'}.pdf` };
+  return { f: unsigned, name: `${m.name} creative services agreement${out ? '' : ' (draft)'}.pdf` };
 }
 
 // One card per file: the whole card downloads it, under its own name.
@@ -505,10 +504,11 @@ function filesList(m, page, dir, from, html, files) {
   const card = (f, label, meta, name, cls) =>
     `<li class="files-card ${cls}" data-sealed="${f.id}" data-key="${f.key}" data-type="${attr(f.type)}" data-name="${attr(name)}">`
     + `<button type="button" class="files-name" data-download>${attr(label)}</button>`
-    + `<span class="files-meta">${attr(meta)}</span></li>`;
+    + (meta ? `<span class="files-meta">${attr(meta)}</span>` : '') + '</li>';
   const cards = [];
   const contract = contractFor(m, dir, files);
-  if (contract) cards.push(card(contract.f, 'Download contract', `${contract.meta} · ${fmtSize(contract.f.size)}`, contract.name, 'files-contract'));
+  // Just the label: its stage shows in the file's name (draft, signed).
+  if (contract) cards.push(card(contract.f, 'Download contract', '', contract.name, 'files-contract'));
   // Invoices: every file in Docs/ named "Invoice…", oldest first.
   const day = d => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   for (const f of files.filter(x => /^Docs\/invoice[^/]*\.(pdf|docx|xlsx)$/i.test(x.rel) && !x.archived).sort((a, b) => a.rel.localeCompare(b.rel, 'en', { numeric: true }))) {
