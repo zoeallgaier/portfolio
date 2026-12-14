@@ -93,7 +93,8 @@ existing post as a starting point) and a `post` entry pointing at it.
 client, with time logged against each project. It's for Zoe only. On desktop
 a client opens in a large panel on the right (`/clients/#/target-river`):
 its contact, a description per project, its files, its client pages and its
-notes. On phones it unfolds in place. The project descriptions and notes are
+notes. Docs lists only the official papers (contract, invoices); the outside
+links in `client.json` `links` sit under Research, after the research files. On phones it unfolds in place. The project descriptions and notes are
 written right there and sync across devices through the time inbox; a
 description starts as the project's `summary` in `client.json`. Markdown files (research, notes) open as pages of the studio at
 their own address, e.g. `/clients/#/target-river/research/<name>`, so a link

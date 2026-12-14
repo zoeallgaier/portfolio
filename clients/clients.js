@@ -807,13 +807,14 @@
   const dropGroup = (title, items) => items.length ? `<h3 class="cl-h3">${title}</h3>${rows(items)}` : '';
 
   // What a client opens to, in the panel or its fold: files on the left
-  // (Docs with the brief first, then Final, then Research); its pages,
-  // notes and contact on the right.
+  // (Docs, only the official papers: contract, invoices; then Final; then
+  // Research, with the client.json links after the research files); its
+  // pages, notes and contact on the right.
   const clientBody = (c, contact = true) => `
             <div class="cl-drop-files">
-              ${dropGroup('Docs', c.links.map(linkRow).concat(docsRows(c.docsExpected, c.files)))}
+              ${dropGroup('Docs', docsRows(c.docsExpected, c.files))}
               ${dropGroup('Final', filesIn(c, 'final').map(fileRow))}
-              ${dropGroup('Research', filesIn(c, 'research').map(fileRow))}
+              ${dropGroup('Research', filesIn(c, 'research').map(fileRow).concat(c.links.map(linkRow)))}
             </div>
             <div class="cl-drop-side">
               ${c.pages?.length ? `<ul class="cl-cards">${c.pages.map(pageRow).join('')}</ul>` : ''}
