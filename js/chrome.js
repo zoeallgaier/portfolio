@@ -74,6 +74,8 @@
       '</div>' +
       '<a href="/about.html">About</a>' +
       '<a href="/resume.html">Resume</a>' +
+      '<a href="/marginalia/" data-section>Marginalia</a>' +
+      '<a href="/clients/" data-section>Studio</a>' +
       '<a href="#contact" class="nav-contact">Contact</a>' +
     '</div>';
 
@@ -88,7 +90,11 @@
   function syncNav() {
     workLink.setAttribute('href', onHome() ? '#work' : '/#work');
     pageLinks.forEach(a => {
-      const here = a === logo ? onHome() : a.getAttribute('href') === location.pathname;
+      // Marginalia and the studio are whole sections: any page inside one
+      // (a post, a client panel) marks it.
+      const here = a === logo ? onHome()
+        : a.hasAttribute('data-section') ? location.pathname.startsWith(a.getAttribute('href'))
+        : a.getAttribute('href') === location.pathname;
       if (here) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });

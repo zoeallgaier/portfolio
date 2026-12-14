@@ -36,23 +36,10 @@ main {
 .feed.is-switching,
 .feed-work.is-switching { opacity: 0; }
 
-/* Phone-only top bar (monogram), injected by main.js. Off on desktop, where
-   the Menu toggle holds that corner. */
-.app-topbar { display: none; }
-
+/* Phones: the Menu toggle sits top-right over the page, so everything
+   starts a set distance down to clear it. */
 @media (max-width: 768px) {
-  /* —— Top bar —— The monogram (→ portfolio) sits top-left. It scrolls in-flow
-     with the feed (not sticky) — it's a web app, so there's no need to keep
-     the logo on screen the whole time. */
-  .app-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.5rem;
-    padding-top: calc(1.5rem + env(safe-area-inset-top));
-  }
-  .app-topbar .nav-logo img { width: 28px; height: 28px; }
+  main { padding-top: calc(4.75rem + env(safe-area-inset-top)); }
 }
 
 .feed-error {
@@ -645,7 +632,7 @@ a.post-type {
 
 /* —— Clearing the Menu toggle —— Desktop: every page starts a set 1.5rem
    below the toggle's bottom edge (its geometry lives in css/base.css).
-   Phones (to 768px): the in-flow top bar already clears it, so posts only
+   Phones (to 768px): main's own top padding clears it, so posts only
    need their phone padding. */
 @media (min-width: 769px) {
   :root { --toggle-clear: calc(var(--sidebar-gap) + 3rem + var(--toggle-size) / 2 + 1.5rem); }
@@ -655,33 +642,6 @@ a.post-type {
 }
 @media (max-width: 768px) {
   .post-wrap:not(.post-wrap--gallery) { padding-top: 3.5rem; }
-}
-
-/* —— Hero —— The home page's (.hero in css/index.css): the name spelled in
-   by js/reveal.js, the tagline after it, over the same home glow
-   (data-backdrop="home"). The hero clears the Menu toggle itself, so the
-   board's top padding goes. Projects, tabs and feed wait for the name to
-   land, as the work does on home; `backwards` so nothing is held once it
-   has played (the filter cross-fade still runs on .feed's opacity). —— */
-main:has(> .hero) { padding-top: 0; }
-
-.hero ~ .feed-work,
-.hero ~ .feed-tabs,
-.hero ~ .feed {
-  animation: enterAfter 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 1.15s backwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero ~ .feed-work,
-  .hero ~ .feed-tabs,
-  .hero ~ .feed { animation: none; }
-}
-
-@media (max-width: 768px) {
-  /* The monogram bar here is in flow (home lays its own over the page), so
-     the hero drops its height from the top padding: the name lands at the
-     same spot on screen as "Hi, I’m Zoe". */
-  .hero--marginalia { padding-top: 6.25rem; }
 }
 
 .gallery {

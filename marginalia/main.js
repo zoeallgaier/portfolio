@@ -1,19 +1,5 @@
 (function () {
 
-  /* —— App chrome —— Mobile top bar: monogram (→ portfolio) at top-left, level
-     with the Menu toggle (js/chrome.js builds the shared nav). Shown on phones
-     only (style.css); runs on feed + posts. */
-  (function injectChrome() {
-    const main = document.querySelector('main');
-    if (main && !document.querySelector('.app-topbar')) {
-      main.insertAdjacentHTML('beforebegin',
-        '<header class="app-topbar">' +
-          '<a class="nav-logo" href="/" aria-label="Zoe Allgaier, home">' +
-            '<img src="/icons/mono-dark.png" alt=""></a>' +
-        '</header>');
-    }
-  }());
-
   /* —— Post body: blur-in the whole post on load, cascading in after the title.
      One pass (no scroll observer) to stay light on small devices. —— */
   (function revealPostBody() {
