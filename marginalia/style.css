@@ -657,6 +657,33 @@ a.post-type {
   .post-wrap:not(.post-wrap--gallery) { padding-top: 3.5rem; }
 }
 
+/* —— Hero —— The home page's (.hero in css/index.css): the name spelled in
+   by js/reveal.js, the tagline after it, over the same home glow
+   (data-backdrop="home"). The hero clears the Menu toggle itself, so the
+   board's top padding goes. Projects, tabs and feed wait for the name to
+   land, as the work does on home; `backwards` so nothing is held once it
+   has played (the filter cross-fade still runs on .feed's opacity). —— */
+main:has(> .hero) { padding-top: 0; }
+
+.hero ~ .feed-work,
+.hero ~ .feed-tabs,
+.hero ~ .feed {
+  animation: enterAfter 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 1.15s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero ~ .feed-work,
+  .hero ~ .feed-tabs,
+  .hero ~ .feed { animation: none; }
+}
+
+@media (max-width: 768px) {
+  /* The monogram bar here is in flow (home lays its own over the page), so
+     the hero drops its height from the top padding: the name lands at the
+     same spot on screen as "Hi, I’m Zoe". */
+  .hero--marginalia { padding-top: 6.25rem; }
+}
+
 .gallery {
   display: flex;
   align-items: flex-start;
