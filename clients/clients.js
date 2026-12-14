@@ -8,7 +8,9 @@
    so the server only ever hands out ciphertext. Built by
    scripts/build-clients.mjs.
 
-   Routes (hash): #/                 every client and their files
+   Routes (hash): #/                 every client
+                  #/<slug>           that client open: a large panel on the
+                                     right on desktop, unfolded on phones
                   #/<slug>/<section>/<name>
                                      a markdown file (research, notes) read
                                      as a page of the studio, so its link
@@ -25,6 +27,10 @@
 
   let session = null;           // { kind, id, key }
   let studio  = null;           // decrypted payload
+  let boardUp = false;          // the board is on screen (not a doc page)
+  let panelSlug = null;         // the client open in the panel, on desktop
+  // Desktop opens a client in a panel on the right; phones unfold it in place.
+  const wide = matchMedia('(min-width: 900px)');
 
   /* —— Crypto —— */
   async function openBlob(id, keyB64) {
@@ -97,17 +103,12 @@
   function loadSession() {
     try { return JSON.parse(localStorage.getItem(STORE) || sessionStorage.getItem(STORE) || 'null'); } catch { return null; }
   }
-  function signOut() {
-    localStorage.removeItem(STORE);
-    sessionStorage.removeItem(STORE);
-    location.replace('/clients/');
-  }
 
   /* —— Gate —— */
   const gateMarkup = app.innerHTML;
   function showGate(message) {
     app.innerHTML = gateMarkup;
-    document.title = 'Zoe Allgaier — Studio';
+    document.title = 'Zoe Allgaier – Studio';
     const form = document.getElementById('cl-login');
     const msg = document.getElementById('cl-msg');
     const input = document.getElementById('cl-password');
@@ -151,16 +152,20 @@
   // keepScroll is a refresh of the same view (time logged, an edit, the
   // inbox arriving): it redraws in place, with no entrance animation and
   // the caret left where it was.
+  // A hash change on the board only opens, swaps or closes the panel; the
+  // board itself is drawn once.
   function route(keepScroll = false) {
     const doc = docFromHash();
-    if (doc) { renderDoc(doc); return; }
+    if (doc) { boardUp = false; panelSlug = null; renderDoc(doc); return; }
+    if (boardUp && !keepScroll) { syncPanel(); return; }
     const y = window.scrollY;
     const a = document.activeElement;
     const caret = keepScroll && a?.id && app.contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+    const panelY = app.querySelector('.cl-panel-scroll')?.scrollTop || 0;
     renderBoard();
+    boardUp = true;
     app.classList.toggle('is-still', keepScroll);
     if (keepScroll) app.querySelectorAll('.cv-name').forEach(t => { t.dataset.split = ''; t.style.opacity = '1'; });
-    document.getElementById('cl-signout').addEventListener('click', signOut);
     wireQuickLog();
     wireDrops();
     wireNotes();
@@ -168,17 +173,91 @@
     // re-syncs the nav.
     document.dispatchEvent(new CustomEvent('page:load', { detail: { main } }));
     window.scrollTo(0, keepScroll ? y : 0);
+    const scroller = app.querySelector('.cl-panel-scroll');
+    if (scroller && keepScroll) scroller.scrollTop = panelY;
     if (!keepScroll) main.focus({ preventScroll: true });
     else if (caret) {
       const el = document.getElementById(caret.id);
       if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(caret.s, caret.e); } catch { /* not a text field */ } }
     }
+    // On a phone, a link to a client (back from one of its docs) lands on it.
+    const open = hashSlug();
+    if (open && !wide.matches && !keepScroll) app.querySelector(`#cl-drop-${CSS.escape(open)}`)?.closest('.cl-client').scrollIntoView();
   }
   window.addEventListener('hashchange', () => studio && route());
+  // Crossing the breakpoint swaps the panel for folds, or back.
+  wide.addEventListener('change', () => { if (studio && boardUp) route(true); });
+
+  /* —— The client panel (desktop) ——
+     A tall glass panel on the right, the mirror of the site's menu on the
+     left, that opens one client: its projects, files, pages and notes. The
+     board makes room for it rather than sitting under it, so time can still
+     be logged against any client while one is open. It lives at the
+     client's own address, so the back button and links work. */
+  const hashSlug = () => {
+    const m = location.hash.match(/^#\/([^/]+)\/?$/);
+    const slug = m && decodeURIComponent(m[1]);
+    return studio.clients.some(c => c.slug === slug) ? slug : null;
+  };
+  let focusPanel = false, returnTo = null;
+
+  function openPanel(slug) {
+    focusPanel = true;
+    // Switching clients replaces the entry, so Back closes the panel rather
+    // than stepping through every client looked at.
+    if (panelSlug) location.replace('#/' + slug); else location.hash = '#/' + slug;
+  }
+  function closePanel() {
+    if (!panelSlug) return;
+    returnTo = panelSlug;
+    location.replace('#/');
+  }
+
+  function syncPanel() {
+    const slug = hashSlug();
+    if (!wide.matches) {
+      if (slug) app.querySelector(`.cl-drop-toggle[data-slug="${CSS.escape(slug)}"][aria-expanded="false"]`)?.click();
+      return;
+    }
+    const panel = document.getElementById('cl-panel');
+    const c = studio.clients.find(x => x.slug === slug);
+    const was = panelSlug;
+    panelSlug = c ? c.slug : null;
+    app.querySelectorAll('.cl-drop-toggle').forEach(t => {
+      const on = t.dataset.slug === panelSlug;
+      t.setAttribute('aria-expanded', on);
+      t.closest('.cl-client').classList.toggle('is-active', on);
+    });
+    if (!c) {
+      panel.classList.remove('is-open');
+      if (returnTo) app.querySelector(`.cl-drop-toggle[data-slug="${CSS.escape(returnTo)}"]`)?.focus({ preventScroll: true });
+      returnTo = null;
+      return;
+    }
+    if (was !== c.slug) {
+      const scroller = panel.querySelector('.cl-panel-scroll');
+      scroller.innerHTML = panelBody(c);
+      scroller.scrollTop = 0;
+      // Swapping one client for another: the new one settles in.
+      if (was) { scroller.classList.remove('is-new'); void scroller.offsetWidth; scroller.classList.add('is-new'); }
+      wireNotes(scroller);
+      wireFiles(c.files, scroller);
+      panel.setAttribute('aria-label', c.name);
+    }
+    panel.classList.add('is-open');
+    if (focusPanel) document.getElementById('cl-panel-title')?.focus({ preventScroll: true });
+    focusPanel = false;
+  }
+
+  app.addEventListener('click', e => { if (e.target.closest('.cl-panel-close')) closePanel(); });
+  document.addEventListener('keydown', e => {
+    // The time field and its entries handle their own Escape.
+    if (e.key !== 'Escape' || !panelSlug || !boardUp || e.target.closest?.('.cl-log')) return;
+    closePanel();
+  });
 
   /* —— Pieces —— */
-  const bar = (left = '') =>
-    `<p class="cl-bar"><span>${left}</span><button type="button" class="cl-link" id="cl-signout">Sign out</button></p>`;
+  const bar = left => `<p class="cl-bar"><span>${left}</span></p>`;
 
   // Markdown opens as a page of the studio, at its own address.
   const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\.[^./]+$/, '').replace(/[^a-z0-9/]+/g, '-').replace(/(^|\/)-+|-+($|\/)/g, '$1$2');
@@ -193,23 +272,26 @@
   }
 
   function fileRow(f) {
-    const meta = [f.ext === 'page' ? 'Web page, local copy' : isDoc(f) ? 'Page' : f.ext.toUpperCase(), fmtSize(f.size), fmtDate(f.updated)];
+    const meta = [f.ext === 'page' ? 'Web page, local copy' : isDoc(f) ? 'Page' : f.signed ? 'Signed PDF' : f.ext.toUpperCase(), fmtSize(f.size), fmtDate(f.updated)];
     const c = studio.clients.find(x => x.files.includes(f));
     return `<li class="cl-row">
       ${isDoc(f) && c
         ? `<a class="cl-row-name" href="${esc(docHref(c, f))}">${esc(f.name)}</a>`
         : `<button type="button" class="cl-row-name" data-file="${esc(f.id)}">${esc(f.name)}</button>`}
-      <span class="cl-row-meta">${meta.join(' – ')}</span>
+      <span class="cl-row-meta">${meta.join(' · ')}</span>
       <button type="button" class="cl-row-act" data-file="${esc(f.id)}" data-download aria-label="Download ${esc(f.name)}">Download</button>
     </li>`;
   }
 
+  // Up-right "opens elsewhere" arrow, drawn: a typed ↗ shows as an emoji on phones.
+  const OUT_ARROW = '<svg class="cl-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
   function linkRow(l) {
     return `<li class="cl-row">
       ${isUrl(l.url)
-        ? `<a class="cl-row-name" href="${esc(l.url)}" target="_blank" rel="noopener">${txt(l.label)} <span aria-hidden="true">↗</span></a>`
+        ? `<a class="cl-row-name" href="${esc(l.url)}" target="_blank" rel="noopener">${txt(l.label)} ${OUT_ARROW}</a>`
         : `<span class="cl-row-name">${txt(l.label)}</span>`}
-      <span class="cl-row-meta">${[l.note ? txt(l.note) : '', isUrl(l.url) ? esc(l.url.replace(/^https?:\/\//, '').replace(/\/$/, '')) : txt(l.url)].filter(Boolean).join(' – ')}</span>
+      <span class="cl-row-meta">${[l.note ? txt(l.note) : '', isUrl(l.url) ? esc(l.url.replace(/^https?:\/\//, '').replace(/\/$/, '')) : txt(l.url)].filter(Boolean).join(' · ')}</span>
     </li>`;
   }
 
@@ -219,13 +301,30 @@
   const pageRow = p => `<li class="cl-card">
       ${p.external && !isUrl(p.url)
         ? `<span class="cl-card-ph"><span>${txt(p.title)}</span><span class="cl-card-arrow">${txt(p.url)}</span></span>`
-        : `<a href="${esc(p.url)}" target="_blank" rel="noopener"><span>${txt(p.title)}</span><span class="cl-card-arrow" aria-hidden="true">↗</span></a>`}
+        : `<a href="${esc(p.url)}" target="_blank" rel="noopener"><span>${txt(p.title)}</span><span class="cl-card-arrow" aria-hidden="true">${OUT_ARROW}</span></a>`}
     </li>`;
 
   const rows = items => `<ul class="cl-rows">${items.join('')}</ul>`;
 
+  // A markdown doc's PDF (Contract.md → Contract.pdf, Contract (signed).pdf) downloads
+  // from the doc's own page, so it isn't listed separately.
+  const mdBase = f => f.rel.replace(/\.md$/i, '');
+  const isPdfOf = (p, base) => p.ext === 'pdf' && p.rel.startsWith(base) && /^( \([^)/]*\))?\.pdf$/i.test(p.rel.slice(base.length));
+  function pdfIn(files, base) {
+    const pdfs = files.filter(p => !p.archived && isPdfOf(p, base));
+    return pdfs.find(p => p.rel === `${base} (signed).pdf`) || pdfs.find(p => p.rel === `${base}.pdf`) || pdfs[0];
+  }
+  const pdfFor = (c, f) => pdfIn(c.files, mdBase(f));
+
+  // In Docs, a markdown doc with a PDF (the contract) is listed as its PDF, under
+  // the doc's name: it opens straight to what was sent or signed.
   function docsRows(expected, files) {
-    const docs = files.filter(f => f.section === 'docs' && !f.archived);
+    const all = files.filter(f => f.section === 'docs' && !f.archived);
+    const bases = all.filter(f => f.ext === 'md').map(mdBase);
+    const docs = all.filter(f => !bases.some(b => isPdfOf(f, b))).map(f => {
+      const pdf = f.ext === 'md' && pdfIn(all, mdBase(f));
+      return pdf ? { ...pdf, name: f.name, signed: pdf.rel.endsWith(' (signed).pdf') } : f;
+    });
     const matched = new Set();
     const out = expected.map(label => {
       const hits = docs.filter(f => f.name.toLowerCase().startsWith(label.toLowerCase()));
@@ -367,8 +466,8 @@
   // Measuring collapses it for a moment, so hold the page where it was.
   const fit = t => { const y = scrollY; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; if (scrollY !== y) scrollTo(0, y); };
 
-  function wireNotes() {
-    app.querySelectorAll('.cl-notes-text').forEach(t => {
+  function wireNotes(root = app) {
+    root.querySelectorAll('.cl-notes-text').forEach(t => {
       const slug = t.dataset.slug;
       const msg = t.closest('.cl-notes').querySelector('.cl-notes-msg');
       requestAnimationFrame(() => fit(t));
@@ -382,7 +481,7 @@
           if (!studio.inbox) { msg.textContent = savedAt(notes[slug]); return; }
           msg.textContent = 'Saving…';
           try { await notesWrite(slug); keepNotesLocal(); msg.textContent = savedAt(notes[slug]); }
-          catch { msg.textContent = 'Not synced yet – saved here, will retry'; noteTimers[slug] = setTimeout(() => t.dispatchEvent(new Event('input')), 15000); }
+          catch { msg.textContent = 'Not synced yet. Saved here, will retry'; noteTimers[slug] = setTimeout(() => t.dispatchEvent(new Event('input')), 15000); }
         }, 900);
       });
     });
@@ -620,7 +719,7 @@
           const q = s => `"${String(s).replace(/(["\\$`])/g, '\\$1')}"`;
           const cmd = `node scripts/build-clients.mjs log ${q(c.folder)} ${e.duration} ${q(e.task || 'Time')}`
             + (c.projects.length > 1 ? ` --project ${entry.project}` : '');
-          try { await navigator.clipboard.writeText(cmd); say('Can’t save here – log command copied'); input.value = ''; }
+          try { await navigator.clipboard.writeText(cmd); say('Can’t save here. Log command copied'); input.value = ''; }
           catch { say(`Can’t save here. Run: ${cmd}`); }
         } finally {
           input.disabled = false;
@@ -629,9 +728,9 @@
     });
   }
 
-  function wireFiles(files) {
+  function wireFiles(files, root = app) {
     const byId = Object.fromEntries(files.map(f => [f.id, f]));
-    app.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () =>
+    root.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () =>
       openFile(byId[b.dataset.file], b.hasAttribute('data-download'))));
   }
 
@@ -689,6 +788,11 @@
       h.querySelector('.cl-drop-toggle').click();
     }));
     app.querySelectorAll('.cl-drop-toggle').forEach(t => t.addEventListener('click', () => {
+      // Desktop: the client opens in the panel; its open row closes it.
+      if (wide.matches) {
+        if (panelSlug === t.dataset.slug) closePanel(); else openPanel(t.dataset.slug);
+        return;
+      }
       const show = t.getAttribute('aria-expanded') !== 'true';
       t.setAttribute('aria-expanded', show);
       slide(document.getElementById(t.getAttribute('aria-controls')), show);
@@ -702,13 +806,55 @@
   // Empty groups are left out here; the folder view shows every folder.
   const dropGroup = (title, items) => items.length ? `<h3 class="cl-h3">${title}</h3>${rows(items)}` : '';
 
+  // What a client opens to, in the panel or its fold: files on the left
+  // (Docs with the brief first, then Final, then Research); its pages,
+  // notes and contact on the right.
+  const clientBody = (c, contact = true) => `
+            <div class="cl-drop-files">
+              ${dropGroup('Docs', c.links.map(linkRow).concat(docsRows(c.docsExpected, c.files)))}
+              ${dropGroup('Final', filesIn(c, 'final').map(fileRow))}
+              ${dropGroup('Research', filesIn(c, 'research').map(fileRow))}
+            </div>
+            <div class="cl-drop-side">
+              ${c.pages?.length ? `<ul class="cl-cards">${c.pages.map(pageRow).join('')}</ul>` : ''}
+              ${notesBox(c)}
+              ${contact && contactLine(c) ? `<p class="cl-meta cl-drop-contact">${contactLine(c)}</p>` : ''}
+            </div>`;
+
+  // Each project's description, written in place like the notes: it saves
+  // and syncs the same way, under "bio:<client>:<project>" beside them. Until
+  // it's edited it shows the summary from client.json. A client with several
+  // projects names each one above its box. The client's contact heads the
+  // box (one project) or the list (several).
+  const projectsBlock = c => c.projects.length ? `<div class="cl-projects">${
+    c.projects.length > 1 && contactLine(c) ? `<p class="cl-meta cl-panel-contact">${contactLine(c)}</p>` : ''}${c.projects.map(p => {
+      const key = `bio:${c.slug}:${p.id}`;
+      const name = p.title.replace(/\[|\]/g, '');
+      return `<div class="cl-notes cl-bio">
+        <p class="cl-notes-head">${c.projects.length > 1 ? `<label for="cl-notes-${esc(key)}">${esc(name)}</label>` : `<span class="cl-panel-contact">${contactLine(c)}</span>`}<span class="cl-notes-msg" role="status" aria-live="polite">${savedAt(notes[key])}</span></p>
+        <textarea class="cl-notes-text" id="cl-notes-${esc(key)}" data-slug="${esc(key)}" rows="3" placeholder="What ${esc(name)} is" aria-label="About ${esc(name)}" spellcheck="true">${esc(notes[key]?.text ?? p.summary ?? '')}</textarea>
+      </div>`;
+    }).join('')}</div>` : '';
+
+  const panelBody = c => `
+      <h2 class="cl-panel-title" id="cl-panel-title" tabindex="-1">${esc(c.name)}</h2>
+      ${projectsBlock(c)}
+      <div class="cl-drop-body">${clientBody(c, false)}</div>`;
+
+  // Two hairlines crossed, like the site menu's close.
+  const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+
   function renderBoard() {
-    document.title = 'Zoe Allgaier — Studio';
+    document.title = 'Zoe Allgaier – Studio';
     const owedHours = sum(studio.clients.flatMap(unbilled));
     const owed = sum(studio.clients, c => sum(unbilled(c)) * rateOf(c));
+    const linked = hashSlug();
+    const inPanel = wide.matches ? studio.clients.find(c => c.slug === linked) : null;
+    panelSlug = inPanel ? inPanel.slug : null;
+    // Folds (phones): the ones left open on this device, and the one linked to.
+    const folded = c => !(openClients().includes(c.slug) || c.slug === linked);
 
     app.innerHTML = `
-      ${bar()}
       <section class="cl-head">
         <h1 class="cl-title cv-name">Studio</h1>
         <dl class="cl-stats">
@@ -719,29 +865,24 @@
 
       ${studio.clients.length ? '' : '<p class="cl-empty">No clients yet. Add a folder to <code>_clients/</code> and rebuild.</p>'}
       ${studio.clients.map(c => `
-        <section class="cl-section cl-client">
+        <section class="cl-section cl-client${c === inPanel ? ' is-active' : ''}">
           <div class="cl-drop-head">
             <div class="cl-drop-title">
-              <h2 class="cl-h2"><button type="button" class="cl-drop-toggle" data-slug="${esc(c.slug)}" aria-expanded="${openClients().includes(c.slug)}" aria-controls="cl-drop-${esc(c.slug)}">${esc(c.name)}</button></h2>
+              <h2 class="cl-h2"><button type="button" class="cl-drop-toggle" data-slug="${esc(c.slug)}"
+                aria-expanded="${wide.matches ? c === inPanel : !folded(c)}" aria-controls="${wide.matches ? 'cl-panel' : `cl-drop-${esc(c.slug)}`}">${esc(c.name)}</button></h2>
             </div>
             <div class="cl-drop-log">
               ${c.projects.map(p => quickLog(c, p, c.projects.length > 1)).join('')}
               <p class="cl-meta cl-time-line">${timeLine(c)}</p>
             </div>
           </div>
-          <div class="cl-drop-body" id="cl-drop-${esc(c.slug)}" ${openClients().includes(c.slug) ? '' : 'hidden'}>
-            <div class="cl-drop-files">
-              ${dropGroup('Docs', c.links.map(linkRow).concat(docsRows(c.docsExpected, c.files)))}
-              ${dropGroup('Final', filesIn(c, 'final').map(fileRow))}
-              ${dropGroup('Research', filesIn(c, 'research').map(fileRow))}
-            </div>
-            <div class="cl-drop-side">
-              ${c.pages?.length ? `<ul class="cl-cards">${c.pages.map(pageRow).join('')}</ul>` : ''}
-              ${notesBox(c)}
-              ${contactLine(c) ? `<p class="cl-meta cl-drop-contact">${contactLine(c)}</p>` : ''}
-            </div>
-          </div>
-        </section>`).join('')}`;
+          ${wide.matches ? '' : `<div class="cl-drop-body" id="cl-drop-${esc(c.slug)}" ${folded(c) ? 'hidden' : ''}>${clientBody(c)}</div>`}
+        </section>`).join('')}
+      ${wide.matches ? `
+        <aside class="cl-panel${inPanel ? ' is-open' : ''}" id="cl-panel" aria-label="${inPanel ? esc(inPanel.name) : 'Client'}">
+          <button type="button" class="cl-panel-close" aria-label="Close">${CLOSE_ICON}</button>
+          <div class="cl-panel-scroll">${inPanel ? panelBody(inPanel) : ''}</div>
+        </aside>` : ''}`;
     wireFiles(studio.clients.flatMap(c => c.files));
   }
 
@@ -793,22 +934,26 @@
   }
 
   async function renderDoc({ c, f }) {
-    document.title = `${f.name} — Studio`;
+    document.title = `${f.name} – Studio`;
     app.classList.add('is-still');
-    app.innerHTML = `${bar(`<a href="#/" class="cl-link">← Studio</a>`)}
+    // Back goes to the client it came from, open.
+    app.innerHTML = `${bar(`<a href="#/${esc(c.slug)}" class="cl-link">← ${esc(c.name)}</a>`)}
       <article class="cl-doc"><p class="cl-meta">${esc(c.name)} · Opening…</p></article>`;
-    document.getElementById('cl-signout').addEventListener('click', signOut);
     window.scrollTo(0, 0);
     let html;
     try { html = markdownHTML(dec.decode(await openBlob(f.id, f.key))); }
-    catch { html = '<p class="cl-msg">That page couldn’t be opened. Try signing out and back in.</p>'; }
+    catch { html = '<p class="cl-msg">That page couldn’t be opened. Try reloading.</p>'; }
     if (docFromHash()?.f !== f) return;            // moved on while it was opening
     const article = app.querySelector('.cl-doc');
     // Its own first heading is the title; otherwise the file's name is.
     const head = /^<h1>/.test(html) ? '' : `<h1>${esc(f.name)}</h1>`;
-    article.innerHTML = `<p class="cl-meta">${esc(c.name)} · ${fmtDate(f.updated)}</p>${head}${html}
+    // Its PDF, if it has one, sits under the title as the same row the studio lists files with.
+    const pdf = pdfFor(c, f);
+    const pdfRow = pdf ? `<ul class="cl-rows cl-doc-files">${fileRow(pdf)}</ul>` : '';
+    const body = !pdf ? head + html : head ? head + pdfRow + html : html.replace('</h1>', `</h1>${pdfRow}`);
+    article.innerHTML = `<p class="cl-meta">${esc(c.name)} · ${fmtDate(f.updated)}</p>${body}
       <p class="cl-doc-foot"><button type="button" class="cl-link" data-file="${esc(f.id)}" data-download>Download the markdown</button></p>`;
-    wireFiles([f]);
+    wireFiles(pdf ? [f, pdf] : [f]);
     main.focus({ preventScroll: true });
   }
 

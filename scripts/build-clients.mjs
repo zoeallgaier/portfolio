@@ -11,10 +11,11 @@
 
    Client-facing pages: client.json "pages" lists folders to publish as a
    locked page of their own, e.g. { "path": "targriv", "from": "Reports/web" }
-   → zoeallgaier.com/targriv/. Each has its own password (_keys.json
-   "pages.<path>"), so a client never holds the studio password. The folder
-   is bundled into one page, sealed into clients/d/, and <path>/ gets only a
-   sign-in page and its gate.json.
+   → zoeallgaier.com/targriv/. Each has a password of its own (_keys.json
+   "pages.<path>"), so a client never holds the studio password; a client's
+   second page gets the same password as its first. The folder is bundled
+   into one page, sealed into clients/d/, and <path>/ gets only a sign-in
+   page and its gate.json.
 
    Usage:
      node scripts/build-clients.mjs                       build clients/
@@ -33,11 +34,15 @@
      Docs/ Reports/ Final/ PM/ Research/   encrypted and listed
      Reports/_archive/   superseded versions, listed under Archive
      a folder holding index.html is bundled into one self-contained page
+     a client page with a [data-files] list gets its contract and PDF (see "Page files")
      Project/ is working material: listed and counted, never uploaded */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
 const { subtle } = globalThis.crypto;
 const ROOT  = path.resolve(import.meta.dirname, '..');
@@ -429,7 +434,140 @@ const lockedPageShell = title => `<!DOCTYPE html>
 </html>
 `;
 
-async function buildPage(keys, m, slug, dir, page, fresh) {
+/* —— Page files: a client page's contract and PDF ——
+   A page holding an empty element marked data-files gets a list filled into
+   it here: the contract (a draft, out for signature, or signed), any
+   invoices (Docs/Invoice….pdf) and the whole page as a PDF. The page styles the list; the
+   build only fills it.
+
+   The PDF is printed from the page itself, through its own print styles, by
+   headless Chrome into a PDF folder beside the page's (Reports/web →
+   Reports/PDF), so it sits in the client folder too. It's printed again only
+   when the page changes. Each file is sealed on its own, as the same blob
+   the studio lists, and fetched only when it's clicked: the page loads no
+   heavier than before. */
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const PRINT_REV = 2;                         // raise to reprint every page's PDF
+const hasFiles = html => /\sdata-files[\s=>]/i.test(html);
+const plain = s => s.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const attr = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fileName = s => s.replace(/[\\/:*?"<>|]+/g, '-').trim();
+const fmtSize = b => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB';
+
+// Where a page's PDF goes, named for the page's <title>.
+function printPlan(from, html) {
+  const title = plain((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || path.basename(from));
+  return { title, dir: path.join(path.dirname(from), 'PDF'), file: `${fileName(title)}.pdf` };
+}
+
+function printPDF(m, from, html) {
+  const { dir, file } = printPlan(from, html);
+  const key = path.relative(SRC, from);
+  const hash = sha(`${PRINT_REV}\n${html}`);
+  cache.prints ||= {};
+  const prev = cache.prints[key];
+  if (prev?.hash === hash && fs.existsSync(path.join(dir, file))) return;
+  if (!fs.existsSync(CHROME)) { console.warn(`  ! ${m.name}: Google Chrome is needed to print ${key} as a PDF; the last one stays.`); return; }
+  fs.mkdirSync(dir, { recursive: true });
+  // One made under an old title (or an old version of this script) goes.
+  for (const f of prev?.files || []) if (f !== file) fs.rmSync(path.join(dir, f), { force: true });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'page-pdf-'));
+  try {
+    const page = path.join(tmp, 'page.html');
+    // On paper every collapsible part is open.
+    fs.writeFileSync(page, html.replace(/<details\b(?![^>]*\sopen\b)/gi, '<details open'));
+    execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer',
+      `--print-to-pdf=${path.join(dir, file)}`, pathToFileURL(page).href], { stdio: 'ignore', timeout: 120_000 });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  cache.prints[key] = { hash, files: [file] };
+  console.log(`  ${m.name}: printed ${path.relative(SRC, path.join(dir, file))}`);
+}
+
+// The contract, at whatever stage it's at: signed, out for signature, or a
+// draft. A test envelope (contract.mjs send --test) counts as a draft.
+function contractFor(m, dir, files) {
+  const at = rel => files.find(f => f.rel === rel && !f.archived);
+  const signed = at('Docs/Contract (signed).pdf');
+  if (signed) return { f: signed, meta: 'Signed', name: `${m.name} creative services agreement (signed).pdf` };
+  const unsigned = at('Docs/Contract.pdf');
+  if (!unsigned) return null;
+  const sent = readJSON(path.join(dir, 'Docs', '.docusign.json'), null);
+  const out = sent && !sent.test && !['declined', 'voided', 'completed'].includes(sent.status);
+  return { f: unsigned, meta: out ? 'Sent to you to sign through DocuSign; look for its email' : 'Draft',
+           name: `${m.name} creative services agreement${out ? '' : ' (draft)'}.pdf` };
+}
+
+// One card per file: the whole card downloads it, under its own name.
+// Then the client's outside links (client.json pages with a url), once they're real.
+function filesList(m, page, dir, from, html, files) {
+  const card = (f, label, meta, name, cls) =>
+    `<li class="files-card ${cls}" data-sealed="${f.id}" data-key="${f.key}" data-type="${attr(f.type)}" data-name="${attr(name)}">`
+    + `<button type="button" class="files-name" data-download>${attr(label)}</button>`
+    + `<span class="files-meta">${attr(meta)}</span></li>`;
+  const cards = [];
+  const contract = contractFor(m, dir, files);
+  if (contract) cards.push(card(contract.f, 'Download contract', `${contract.meta} · ${fmtSize(contract.f.size)}`, contract.name, 'files-contract'));
+  // Invoices: every file in Docs/ named "Invoice…", oldest first.
+  const day = d => new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  for (const f of files.filter(x => /^Docs\/invoice[^/]*\.(pdf|docx|xlsx)$/i.test(x.rel) && !x.archived).sort((a, b) => a.rel.localeCompare(b.rel, 'en', { numeric: true }))) {
+    const base = path.basename(f.rel).replace(/\.[^.]+$/, '');
+    cards.push(card(f, `Download ${base.replace(/^invoice/i, 'invoice')}`, `${day(f.updated)} · ${fmtSize(f.size)}`, `${m.name} ${base}${path.extname(f.rel)}`, 'files-invoice'));
+  }
+  const { title, dir: pdfDir, file } = printPlan(from, html);
+  const pdf = files.find(x => x.rel === `${path.relative(dir, pdfDir).split(path.sep).join('/')}/${file}`);
+  if (pdf) cards.push(card(pdf, 'Download PDF', `${page.title || title} · ${fmtSize(pdf.size)}`, file, 'files-whole'));
+  for (const l of (m.pages || []).filter(p => /^https?:\/\//i.test(p.url || ''))) {
+    cards.push(`<li class="files-card files-link"><a class="files-name" href="${attr(l.url)}" target="_blank" rel="noopener">${attr(l.title || l.url)}</a>`
+      + `<span class="files-meta">Opens ${attr(new URL(l.url).host.replace(/^www\./, ''))}</span></li>`);
+  }
+  return `<ul class="files-list">${cards.join('')}</ul>`;
+}
+
+// Downloads a sealed file under its own name (or, for a plain button, opens it in a new tab).
+const FILES_SCRIPT = `<script>
+/* Files: filled in by scripts/build-clients.mjs. Each is sealed on its own in
+   /clients/d/ and opened only when it's clicked. */
+{
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function open(li) {
+    const res = await fetch(new URL('/clients/d/' + li.dataset.sealed + '.bin', location.origin), { cache: 'no-cache' });
+    if (!res.ok) throw new Error('missing');
+    const buf = new Uint8Array(await res.arrayBuffer());
+    const key = await crypto.subtle.importKey('raw', b64(li.dataset.key), 'AES-GCM', false, ['decrypt']);
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-sealed] button');
+    if (!b) return;
+    const li = b.closest('[data-sealed]');
+    const download = b.hasAttribute('data-download');
+    // The tab opens now, while the click still counts as one.
+    const win = download ? null : window.open('', '_blank');
+    if (win) { win.opener = null; win.document.title = 'Opening…'; }
+    try {
+      const url = URL.createObjectURL(new Blob([await open(li)], { type: li.dataset.type }));
+      if (win) win.location.href = url;
+      else { const a = document.createElement('a'); a.href = url; a.download = li.dataset.name; document.body.append(a); a.click(); a.remove(); }
+      setTimeout(() => URL.revokeObjectURL(url), 600000);
+    } catch {
+      if (win) win.close();
+      alert('That file couldn\\u2019t be opened. Reload the page and try again.');
+    }
+  });
+}
+</script>`;
+
+function fillFiles(html, list) {
+  let n = 0;
+  html = html.replace(/(<([a-z][\w-]*)\b[^>]*\sdata-files\b[^>]*>)\s*(<\/\2>)/gi, (all, open, tag, close) => { n++; return open + list + close; });
+  if (!n) return html;
+  const end = html.lastIndexOf('</body>');
+  return end < 0 ? html + FILES_SCRIPT : html.slice(0, end) + FILES_SCRIPT + html.slice(end);
+}
+
+async function buildPage(keys, m, slug, dir, page, fresh, files) {
   const where = String(page.path || '');
   if (!PAGE_PATH.test(where) || fs.existsSync(path.join(ROOT, where + '.html'))
     || ['clients', 'css', 'js', 'fonts', 'icons', 'marginalia', 'reports', 'scripts'].includes(where)) {
@@ -438,8 +576,17 @@ async function buildPage(keys, m, slug, dir, page, fresh) {
   const from = path.join(dir, page.from || '');
   if (!fs.existsSync(path.join(from, 'index.html'))) { console.warn(`  ! ${m.name}: ${page.from}/index.html not found, page skipped`); return null; }
   keys.pages ||= {};
-  if (!keys.pages[where]) { keys.pages[where] = newPassword(); fresh.push([`/${where}/`, keys.pages[where]]); }
-  const { buf, title } = bundleSite(from);
+  if (!keys.pages[where]) {
+    // One password per client: a new page takes the one its other pages already have.
+    const shared = (m.pages || []).map(p => keys.pages[p.path]).find(Boolean);
+    keys.pages[where] = shared || newPassword();
+    if (!shared) fresh.push([`/${where}/`, keys.pages[where]]);
+  }
+  const others = (m.pages || []).filter(p => p.path && p.path !== where && keys.pages[p.path] && keys.pages[p.path] !== keys.pages[where]);
+  if (others.length) console.warn(`  ! ${m.name}: /${where}/ and /${others[0].path}/ have different passwords in _keys.json`);
+  let { buf, title } = bundleSite(from);
+  const html = buf.toString();
+  if (hasFiles(html)) buf = Buffer.from(fillFiles(html, filesList(m, page, dir, from, html, files)));
   const ref = await seal(`page:${where}`, buf);
   const out = path.join(ROOT, where);
   fs.mkdirSync(out, { recursive: true });
@@ -553,6 +700,14 @@ async function build() {
     if (!m) { console.warn(`  ! ${folder}: no client.json, skipped`); continue; }
     const slug = m.slug || folder.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
+    // A page with a Files list is printed to PDF first, so its PDF is among the files.
+    for (const page of m.pages || []) {
+      const from = path.join(dir, page.from || '');
+      if (page.url || !fs.existsSync(path.join(from, 'index.html'))) continue;
+      const html = bundleSite(from).buf.toString();
+      if (hasFiles(html)) printPDF(m, from, html);
+    }
+
     const files = [];
     for (const f of collectFiles(dir)) {
       let buf, name = path.basename(f.rel), type, title;
@@ -576,7 +731,7 @@ async function build() {
     for (const page of m.pages || []) {
       // An entry with "url" is an outside link (a shared folder, say): listed as is, nothing built.
       if (page.url) { pages.push({ title: page.title || page.url, url: page.url, external: true }); continue; }
-      const p = await buildPage(keys, m, slug, dir, page, fresh); if (p) pages.push(p);
+      const p = await buildPage(keys, m, slug, dir, page, fresh, files); if (p) pages.push(p);
     }
 
     const time = readTime(dir, folder);
