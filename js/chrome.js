@@ -44,8 +44,8 @@
       '<a href="mailto:zoeallgaier@gmail.com" class="footer-email">zoeallgaier@gmail.com</a>') +
       '<div class="footer-bottom"><span>Zoe Allgaier</span>' +
       '<span class="footer-links">' +
-        (inMarg ? link('/', 'Home') : link('/marginalia/', 'Marginalia')) +
-        (inStudio ? link('/', 'Home') : link('/clients/', 'Studio')) +
+        (inMarg ? link('/', 'Portfolio') : link('/marginalia/', 'Marginalia')) +
+        (inStudio ? link('/', 'Portfolio') : link('/clients/', 'Studio')) +
       '</span>' +
       '<span>© 2026</span></div>';
   }
@@ -55,7 +55,7 @@
 
   // One contents page for every size: CSS sets it as a glass drawer on
   // desktop and a full-screen sheet on phones. The monogram is the masthead
-  // (and the way Home). "Work" is an in-page anchor on the home page and a
+  // (and the way Home). "Portfolio" (.nav-work) is an in-page anchor on the home page and a
   // cross-page link elsewhere (syncNav), and carries the project index.
   // "Contact" scrolls to the footer of whatever page you're on.
   // aria-current marks the page.
@@ -65,7 +65,7 @@
       '<img src="/icons/mono-dark.png" alt="">' +
       '<span class="nav-label">Home</span></a>' +
     '<div class="nav-links">' +
-      '<a href="/#work" class="nav-work">Work</a>' +
+      '<a href="/#work" class="nav-work">Portfolio</a>' +
       '<div class="nav-sub" role="group" aria-label="Projects">' +
         PROJECTS.map(([href, name], i) =>
           '<a href="' + href + '">' +
