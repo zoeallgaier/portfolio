@@ -1,6 +1,6 @@
 # zoeallgaier.com
 
-Portfolio and **marginalia** (a personal feed of posts, finds, library entries
+Portfolio and **the Archive** (a personal feed of posts, finds, library entries
 and photos) for Zoe Allgaier.
 
 Hand-written HTML, CSS and vanilla JS — no framework, no build step, no
@@ -30,8 +30,8 @@ css/*.css             Page-specific styles layered on top of base
 js/chrome.js          Injects the shared nav/footer into portfolio pages
 js/app.js             Swaps <main> between pages instead of reloading
 js/backdrop.js        The one fixed glow behind every page (+ dot grid on the home hero)
-marginalia/           The feed: content.json (data) + main.js (renderer)
-marginalia/posts/     Long-form written posts, one HTML file each
+archive/           The feed: content.json (data) + main.js (renderer)
+archive/posts/     Long-form written posts, one HTML file each
 _projects/            All imagery, grouped by project (working files are gitignored)
 fonts/                Self-hosted Instrument Serif + Oxygen (woff2)
 scripts/              optimize-images.py — run after adding imagery
@@ -63,17 +63,17 @@ Project pages give their two colours, and the `.next-project` link at the foot
 carries the colours of the page it leads to, so the background starts drifting
 towards the next project as you scroll into it.
 
-Anything the router can't take — an external link, a file, marginalia, a failed
+Anything the router can't take — an external link, a file, the Archive, a failed
 fetch — falls through to an ordinary page load, so nothing depends on the JS
 succeeding.
 
-## Adding to marginalia
+## Adding to the Archive
 
-The feed renders from [`marginalia/content.json`](marginalia/content.json).
+The feed renders from [`archive/content.json`](archive/content.json).
 Add a new entry to the **top** of the array and push:
 
 ```jsonc
-{ "type": "photo", "image": "/_projects/marginalia/my-photo.jpg",
+{ "type": "photo", "image": "/_projects/archive/my-photo.jpg",
   "note": "Caption goes here.", "date": "2026-08-28" }
 ```
 
@@ -81,10 +81,10 @@ Add a new entry to the **top** of the array and push:
 colour treatment. Any entry may carry an `image`; a bare image opens in the
 lightbox, one paired with a `url` becomes a link instead.
 
-Drop the image in `_projects/marginalia/` alongside it. Resize before committing
+Drop the image in `_projects/archive/` alongside it. Resize before committing
 — nothing on the site needs to be wider than about 2400px.
 
-A long-form piece gets its own file in `marginalia/posts/` (copy the nearest
+A long-form piece gets its own file in `archive/posts/` (copy the nearest
 existing post as a starting point) and a `post` entry pointing at it.
 
 ## Studio (password-locked)
@@ -170,7 +170,17 @@ ID (it differs from the sandbox one). Then put `"env": "production"`, that
 User ID and the production account id in `_clients/_docusign.json`, and run
 `setup` again.
 
-New client: copy `_clients/_Client`. The password is in `_clients/_keys.json`;
+Clients are managed in the studio itself. The blank "New client" title at the
+foot of the board adds one: type a name, press Enter, and it shows at once with
+the template's blanks; the next build copies `_clients/_Client` into a folder
+named for it. A client's name at the head of its panel renames it (the folder
+and slug stay). Archive is the tray icon beside an open client's close (a link at the foot of
+the client on phones). Archived clients fold away under an Archive heading below
+the board, in the same rows as the rest; open one to restore it or delete it.
+Only an archived client can be deleted, which moves its folder to
+`_clients/_deleted/`. All of it syncs through the same gist as time and notes.
+
+New client by hand: copy `_clients/_Client`. The password is in `_clients/_keys.json`;
 change it and rebuild. Delete `_clients/.build-cache.json` to re-key everything.
 
 ## Working locally

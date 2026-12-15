@@ -4,25 +4,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#e1e1e8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0e0e15" media="(prefers-color-scheme: dark)" />
-  <title>Marginalia</title>
-  <meta name="description" content="Marginalia: Zoe Allgaier’s running feed of posts, finds, and books." />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Marginalia" />
-  <meta property="og:description" content="Zoe Allgaier’s running feed of posts, finds, and books." />
-  <meta property="og:url" content="https://zoeallgaier.com/marginalia/" />
-  <meta name="twitter:card" content="summary" />
-  <meta name="apple-mobile-web-app-title" content="Marginalia" />
+  <!-- Update the title below -->
+  <title>Post Title | The Archive</title>
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/sig-180.png" />
-  <link rel="manifest" href="/site.webmanifest" />
   <link rel="stylesheet" href="/css/base.css" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="../style.css" />
   <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/oxygen-300.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -33,13 +27,38 @@
 
   <nav data-chrome="nav"></nav>
 
-  <main id="main-content" tabindex="-1" data-backdrop="quiet">
-    <section class="marg-hero">
-      <h1 class="marg-hero-title">Marginalia</h1>
-      <p class="marg-hero-tagline">What I make, what I write, and what I can’t stop recommending.</p>
-    </section>
-    <!-- add new entries to content.json to update the feed -->
-    <div id="feed" class="feed"></div>
+  <main id="main-content" tabindex="-1">
+    <article class="post-wrap">
+
+      <a href="../" class="back-link">← All entries</a>
+
+      <!-- Update title -->
+      <h1 class="post-title">Post Title</h1>
+
+      <div class="post-meta">
+        <!-- Update date -->
+        <a class="post-type" href="/archive/?filter=posts">post</a>
+        <span class="meta-sep" aria-hidden="true">–</span>
+        <span class="post-date">Month DD, YYYY</span>
+      </div>
+
+      <div class="post-body">
+
+        <!-- Write your post here. Use <p> for paragraphs, <h1> for headings, <blockquote> for pull quotes. -->
+
+        <p>Your first paragraph.</p>
+
+        <h1>A section heading</h1>
+
+        <p>Keep going.</p>
+
+        <blockquote>A pull quote or key idea.</blockquote>
+
+        <p>Closing thought.</p>
+
+    </div>
+
+    </article>
   </main>
 
   <footer id="contact" data-chrome="footer"></footer>
@@ -47,11 +66,8 @@
   <script src="/js/chrome.js"></script>
 
   <script src="/js/backdrop.js"></script>
-  <script src="/js/reveal.js" fetchpriority="high"></script>
-  <script src="reel.js"></script>
-  <script src="main.js"></script>
+  <script src="../main.js"></script>
 
   <script src="/js/footer.js"></script>
 </body>
 </html>
-

@@ -43,8 +43,8 @@ video {
   padding: 8.5rem var(--gutter) 1.5rem;
 }
 
-/* Back to the work list (home, or Marginalia for its own pieces): the
-   same link as on a Marginalia post (.back-link in marginalia/style.css). */
+/* Back to the work list (home, or the Archive for its own pieces): the
+   same link as on an Archive post (.back-link in archive/style.css). */
 .project-title .back-link {
   display: inline-block;
   font-size: 0.8125rem;

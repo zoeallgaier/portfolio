@@ -66,7 +66,7 @@
    Held back (enterAfter, in base.css) until the name has finished
    arriving, just after the pills, so the title always comes first. */
 
-/* Same inset and column gap as the figures row above, so the two-up work
+/* Same inset and column gap as the figures row below, so the two-up work
    splits exactly on the middle gutter of the four figure cards. Cards keep
    only their top and bottom padding; the sides come from the grid. */
 .work {
@@ -184,14 +184,14 @@
 /* Home footer drops the top rule */
 footer.footer-unruled { border-top: none; }
 
-/* —— By the numbers: a row of hairline cards above the work ——
+/* —— By the numbers: a row of hairline cards under the work ——
    The row is inset by the work cards' own padding, so the cards' edges
-   line up with the work media below them. */
+   line up with the work media above them. */
 .figures {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--grid-gap);
-  padding: 1rem var(--grid-inset) 0;
+  padding: 1rem var(--grid-inset) var(--grid-row-pad);
   animation: enterAfter 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 1.15s both;
 }
 

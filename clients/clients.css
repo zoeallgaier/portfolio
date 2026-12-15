@@ -4,6 +4,12 @@
    out like the rest of the site: catalog numbers, hairlines, a heading
    column (with the folder it mirrors) and a content column. Serif carries the names; Oxygen carries
    the figures, dates and labels.
+
+   Spacing keeps to one scale: 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2 and
+   2.5rem (3rem for the page gutter). Values under 0.25rem are type nudges
+   (a baseline, a descender), and pills and fields keep their own insides.
+   Boxes (figures, page cards, notes) share one 1rem radius; a hover wash
+   reaches 0.75rem past the column on either side.
    ───────────────────────────────────────────────────────────── */
 
 /* —— Frame ——
@@ -43,6 +49,14 @@
 }
 .cl-label { display: block; }
 
+/* A label led by its hairline icon: Docs, Research, Notes, the contact. */
+.cl-iconed { display: flex; align-items: flex-start; gap: 0.4em; }
+.cl-ico { display: inline-flex; align-items: center; height: 1lh; flex: none; }
+.cl-ico svg { width: 1.15em; height: 1.15em; }
+/* Every action icon (time, archive, close, edit, delete) is drawn at one
+   size and one stroke; its button keeps a full-size tap area around it. */
+:root { --cl-icon: 1.125rem; }
+
 .cl-title {
   font-family: 'Instrument Serif', serif;
   font-style: italic;
@@ -65,13 +79,63 @@
 /* Client names on the Studio board: the serif, upright. */
 .cl-client .cl-h2 { font-style: normal; }
 
-.cl-h3 { margin: 2.25rem 0 0.75rem; }
+/* A title you write in: the new client at the foot of the board, and the
+   client's name at the head of its panel. It reads as the title it is; a
+   hairline under it shows while it's being written in. */
+.cl-title-input {
+  display: block; width: 100%; box-sizing: border-box;
+  margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; color: inherit;
+  font: inherit; letter-spacing: inherit; line-height: inherit;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 0 transparent;
+  transition: box-shadow 0.2s;
+}
+.cl-title-input::placeholder { color: var(--muted); opacity: 1; }
+.cl-title-input:focus { outline: none; box-shadow: 0 1px 0 var(--rule); }
+.cl-title-input:focus-visible { box-shadow: 0 1px 0 var(--text); }
+.cl-title-input:disabled { opacity: 0.5; cursor: progress; }
+@media (hover: hover) { .cl-title-input:hover:not(:focus) { box-shadow: 0 1px 0 var(--rule); } }
+
+/* The contact's name and email, written in place the same way: they sit in
+   the line as text, as wide as what's in them. */
+.cl-contact-input {
+  display: inline; width: auto; min-width: 0; max-width: 100%;
+  margin: 0 -1px 0 0; padding: 0; border: 0; border-radius: 0;   /* the caret's 1px (fitField) */
+  background: none; color: inherit;
+  font: inherit; letter-spacing: inherit; line-height: inherit;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 0 transparent;
+  transition: box-shadow 0.2s, color 0.2s;
+}
+.cl-contact-input::placeholder { color: var(--muted); opacity: 1; }
+.cl-contact-input:placeholder-shown { box-shadow: 0 1px 0 var(--rule); }
+.cl-contact-input:focus { outline: none; color: var(--text); box-shadow: 0 1px 0 var(--rule); }
+.cl-contact-input:focus-visible { box-shadow: 0 1px 0 var(--text); }
+@media (hover: hover) { .cl-contact-input:hover:not(:focus) { box-shadow: 0 1px 0 var(--rule); } }
+.cl-contact-mail { color: inherit; transition: color 0.2s; }
+.cl-contact-mail[aria-disabled] { pointer-events: none; }
+@media (hover: hover) { .cl-contact-mail[href]:hover { color: var(--text); } }
+
+.cl-new-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  padding: 1.25rem 0;
+}
+.cl-new-title { display: flex; align-items: baseline; gap: 0.35em; }
+.cl-new-plus { color: var(--muted); cursor: text; user-select: none; }
+.cl-section.cl-new { border-bottom: 0; }
+.cl-new-msg { margin: 0; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+
+.cl-h3 { margin: 2.5rem 0 0.75rem; }
 .cl-h3:first-child { margin-top: 0; }
 
-.cl-meta { color: var(--muted); margin-top: 0.3rem; }
+.cl-meta { color: var(--muted); margin-top: 0.25rem; }
 .cl-fine { font-size: 0.8125rem; color: var(--muted); margin-top: 1.25rem; }
 .cl-muted { color: var(--muted); }
-.cl-empty { color: var(--muted); padding: 0.9rem 0; }
+.cl-empty { color: var(--muted); padding: 0.75rem 0; }
 code { font-size: 0.85em; }
 
 .cl-meta a, .cl-fine a {
@@ -102,10 +166,10 @@ code { font-size: 0.85em; }
 }
 
 /* —— Gate: a field and a pill, styled like the site's pills —— */
-#cl-view > .cl-gate { padding-top: 2.25rem; }
-.cl-gate .cl-title { margin-bottom: 2.75rem; }   /* a locked client page */
+#cl-view > .cl-gate { padding-top: 2.5rem; }
+.cl-gate .cl-title { margin-bottom: 2.5rem; }   /* a locked client page */
 .cl-form { max-width: 30rem; }
-.cl-form-row { display: flex; gap: 0.75rem; margin-top: 0.6rem; }
+.cl-form-row { display: flex; gap: 0.75rem; margin-top: 0.5rem; }
 .cl-input {
   flex: 1;
   min-width: 0;
@@ -126,33 +190,57 @@ code { font-size: 0.85em; }
 .cl-input:focus-visible { outline: 1px solid var(--text); }
 .cl-form .pill { border: 0; font: inherit; font-size: 0.9375rem; cursor: pointer; }
 .cl-form .pill:disabled { opacity: 0.5; cursor: progress; }
-.cl-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.1rem; font-size: 0.8125rem; color: var(--muted); cursor: pointer; }
+.cl-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 1rem; font-size: 0.8125rem; color: var(--muted); cursor: pointer; }
 .cl-check input { accent-color: var(--text); }
 .cl-msg { min-height: 1.5em; margin-top: 0.75rem; font-size: 0.875rem; }
 
 /* —— Quick time log: one small field per project ——
-   Quiet until used: a hairline pill with "+ time", firming up on focus. */
-.cl-log { position: relative; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+   Quiet until used: a round hairline button with a clock and a plus. Tapped,
+   it opens into the field ("30m copy edits") and the clock steps aside. */
+.cl-log { position: relative; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cl-log-field { position: relative; display: block; }
 .cl-log-input {
-  width: 6.5rem;
-  padding: 0.3rem 0.8rem;
+  box-sizing: border-box;
+  width: 14rem;
+  height: var(--toggle-size);
+  padding: 0 1rem;
   border: 0;
   border-radius: 999px;
   outline: 1px solid var(--rule);
+  outline-offset: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
   font-size: 0.8125rem;
   text-overflow: ellipsis;
-  transition: width 0.25s, outline-color 0.2s, background-color 0.2s;
+  cursor: text;
+  transition: width 0.25s, padding 0.25s, outline-color 0.2s, background-color 0.2s;
 }
 .cl-log-input::placeholder { color: var(--muted); }
-.cl-log-input:focus { width: 14rem; outline: 1px solid var(--text); background-color: color-mix(in srgb, var(--bg) 70%, transparent); }
+.cl-log-input:focus { outline: 1px solid var(--text); background-color: color-mix(in srgb, var(--bg) 70%, transparent); }
 .cl-log-input:focus-visible { outline-offset: 0; }
 .cl-log-input:disabled { opacity: 0.5; cursor: progress; }
+/* At rest: just the round button. */
+/* At rest the ring goes: just the clock, in a full-size tap area. */
+.cl-log:not(.is-open) .cl-log-input:not(:focus):placeholder-shown { width: var(--toggle-size); padding: 0; cursor: pointer; outline-color: transparent; }
+.cl-log:not(.is-open) .cl-log-input:not(:focus):placeholder-shown::placeholder { color: transparent; }
+.cl-log-icon {
+  position: absolute; top: 50%; left: calc(var(--toggle-size) / 2);
+  width: var(--cl-icon); height: var(--cl-icon); transform: translate(-50%, -50%);
+  color: var(--muted); pointer-events: none;
+  transition: opacity 0.15s, color 0.2s;
+}
+.cl-log.is-open .cl-log-icon,
+.cl-log-input:focus + .cl-log-icon,
+.cl-log-input:not(:placeholder-shown) + .cl-log-icon { opacity: 0; }
+.cl-log-input:active + .cl-log-icon { transform: translate(-50%, -50%) scale(0.94); }
 .cl-log-msg { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cl-log-msg:empty { display: none; }
-@media (hover: hover) { .cl-log-input:hover { outline-color: var(--muted); } }
+@media (hover: hover) {
+  .cl-log-input:hover { outline-color: var(--muted); }
+  .cl-log:not(.is-open) .cl-log-input:not(:focus):placeholder-shown:hover { background-color: color-mix(in srgb, var(--text) 5%, transparent); }
+  .cl-log-input:hover + .cl-log-icon { color: var(--text); }
+}
 
 /* —— Past entries: a small sheet under the field, like ClickUp's ——
    Newest first; tap a row to edit it in place. The section that holds
@@ -162,7 +250,7 @@ code { font-size: 0.85em; }
   top: calc(100% + 0.5rem);
   left: 0;
   z-index: 5;
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(25rem, calc(100vw - 2rem));
   max-height: 20rem;
   overflow-y: auto;
   padding: 0.75rem 1rem;
@@ -183,29 +271,31 @@ code { font-size: 0.85em; }
 .cl-pop-list > li { border-top: 1px solid var(--rule); }
 .cl-pop-row {
   display: grid;
-  grid-template-columns: 3.75rem 1fr auto;
+  grid-template-columns: 3.75rem 1fr auto auto;
+  align-items: center;
   gap: 0.75rem;
-  width: 100%;
-  padding: 0.55rem 0.4rem;
-  margin: 0 -0.4rem;
-  box-sizing: content-box;
-  border: 0;
-  border-radius: 0.4rem;
-  background: none;
+  padding: 0.25rem 0;
   color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.2s;
 }
-.cl-pop-row:disabled { cursor: default; }
 .cl-pop-date { color: var(--muted); font-variant-numeric: tabular-nums; }
 .cl-pop-task { overflow-wrap: anywhere; }
 .cl-pop-dur { font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (hover: hover) { .cl-pop-row:not(:disabled):hover { background-color: color-mix(in srgb, var(--text) 6%, transparent); } }
-.cl-pop-row:focus-visible { outline: 2px solid var(--text); }
+/* Pencil and bin: small round hairline buttons, like the panel's. */
+.cl-pop-icons { display: flex; gap: 0.1rem; margin-right: calc((var(--cl-icon) - 2rem) / 2);   /* the bin's glyph on the sheet's inset */ min-width: 4.1rem; justify-content: flex-end; }
+.cl-pop-icon {
+  display: grid; place-items: center;
+  width: 2rem; height: 2rem; padding: 0;
+  border: 0; border-radius: 999px; background: none;
+  color: var(--muted); cursor: pointer;
+  transition: color 0.2s, background-color 0.2s;
+}
+.cl-pop-icon svg { width: var(--cl-icon); height: var(--cl-icon); }
+.cl-pop-icon:focus-visible { outline: 2px solid var(--text); outline-offset: 0; }
+.cl-pop-icon:disabled { opacity: 0.5; cursor: progress; }
+.cl-pop-icon.is-confirm { width: auto; padding: 0 0.75rem; font: inherit; color: var(--text); background-color: color-mix(in srgb, var(--text) 6%, transparent); white-space: nowrap; }
+@media (hover: hover) { .cl-pop-icon:hover { color: var(--text); background-color: color-mix(in srgb, var(--text) 6%, transparent); } }
 
-.cl-pop-edit { display: grid; gap: 0.5rem; padding: 0.7rem 0; }
+.cl-pop-edit { display: grid; gap: 0.5rem; padding: 0.75rem 0; }
 .cl-pop-fields { display: grid; grid-template-columns: 1fr 6rem; gap: 0.5rem; }
 .cl-pop-edit input {
   min-width: 0;
@@ -218,7 +308,7 @@ code { font-size: 0.85em; }
   font: inherit;
 }
 .cl-pop-edit input:focus { outline: 1px solid var(--text); }
-.cl-pop-acts { display: flex; justify-content: space-between; align-items: center; }
+.cl-pop-acts { display: flex; justify-content: flex-end; align-items: center; }
 .cl-pop-acts > span { display: flex; gap: 1rem; align-items: center; }
 .cl-pop-save {
   padding: 0.3rem 0.9rem;
@@ -238,44 +328,80 @@ code { font-size: 0.85em; }
 .cl-section.cl-client { padding: 0; }
 .cl-drop-head {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   column-gap: 0.75rem;
-  padding: 2rem 0;
+  padding: 1.25rem 0;
   cursor: pointer;
 }
-/* The number sits on the name's baseline, whatever size the name is. */
-.cl-drop-head .cl-drop-title { align-self: baseline; }
-/* The time so far sits on the same line as "+ time", just before it. */
-.cl-drop-log { justify-self: end; display: flex; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding-top: 0.2rem; }
+/* The name, its status and its clock all sit on the row's middle: the
+   name's box is centred, which puts the middle of its capitals there too
+   (the descender room under it is matched by the line's ascent above). */
+.cl-drop-head .cl-drop-title { align-self: center; min-width: 0; }
+/* A name stays on one line; one too long for it fades out at the end
+   (clients.js marks it .is-long when it overflows). */
+.cl-drop-toggle { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.cl-drop-toggle.is-long {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+          mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+}
+/* Opened in place (phones), the name is shown whole, wrapping as it needs. */
+.cl-drop-toggle[aria-expanded="true"],
+.cl-drop-toggle.is-folding {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-mask-image: none;
+          mask-image: none;
+}
+/* The time so far sits on the same line as "+ time", just before it.
+   At rest the clock's 44px tap area reaches past the column, so the icon
+   itself (not the empty ring around it) lines up with the rules and the
+   figures above. Opened, the field's ring comes back inside the column. */
+.cl-drop-log {
+  --pull: calc((var(--cl-icon) - var(--toggle-size)) / 2);
+  justify-self: end; display: flex; flex-direction: row-reverse; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+  margin-right: var(--pull);
+  transition: margin-right 0.25s;
+}
+.cl-drop-log:has(.cl-log.is-open, .cl-log-input:focus, .cl-log-input:not(:placeholder-shown)) { margin-right: 0; }
 .cl-drop-log .cl-time-line { margin: 0; font-size: 0.8125rem; white-space: nowrap; }
 .cl-drop-log .cl-log { justify-content: flex-start; flex-direction: row-reverse; }
 .cl-drop-log .cl-pop { left: auto; right: 0; }
 .cl-drop-toggle {
-  border: 0; background: none; padding: 0;
+  border: 0; background: none;
+  padding: 0.12em 0; margin: -0.12em 0;   /* room for descenders inside the clip */
   font: inherit; color: inherit; text-align: left; cursor: pointer;
   transition: color 0.2s;
 }
-/* The contact sits under the notes, in the open card. */
-.cl-drop-contact { margin: 0.75rem 0 0; font-size: 0.875rem; }
-
-/* Open: the files on the left (Docs with the brief first, then Final,
-   then Research) and notes on the right, sticking while the files scroll.
-   One column on small screens, notes first, since they get the most use. */
-.cl-drop-body { display: grid; gap: 2rem; padding: 0 0 2rem; }
-.cl-drop-body[hidden] { display: none; }
-.cl-drop-body .cl-h3 { margin: 1.75rem 0 0.25rem; }
+/* Open, the same on desktop (the panel) and phones (the fold): status and
+   contact, the client's pages, the writing box, a rule, then the files. */
+.cl-drop-fold[hidden] { display: none; }
+/* The same 1.75rem from the notes to Docs as from Docs to Research. */
+.cl-top {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+.cl-client-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; font-size: 0.875rem; }
+.cl-client-meta .cl-panel-contact { margin: 0; }
+.cl-nw { white-space: nowrap; }
+.cl-panel-contact { color: var(--muted); }
+.cl-drop-body { padding: 0 0 1.25rem; }
+/* Docs and Research sit as far above their first rule as Notes does above
+   its box (.cl-notes-head). */
+.cl-drop-body .cl-h3 { margin: 1.75rem 0 0.5rem; }
 .cl-drop-body .cl-h3:first-child { margin-top: 0; }
 .cl-drop-body .cl-empty { padding: 0.5rem 0; }
 /* The section's own rule closes the card: no second hairline above it. */
 .cl-drop-files > .cl-rows:last-child > .cl-row:last-child { border-bottom: 0; }
 /* A client-facing page: a hairline card above the notes. */
-.cl-cards { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.6rem; }
+/* Same inset and radius as the notes box under it, so their text lines up. */
+.cl-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .cl-card a, .cl-card-ph {
   display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
-  padding: 1rem 1.25rem;
+  padding: 1rem;
   border: 1px solid var(--rule);
-  border-radius: 0.875rem;
+  border-radius: 1rem;
   color: inherit; text-decoration: none;
   transition: border-color 0.2s;
 }
@@ -290,10 +416,31 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
   .cl-card a:hover { border-color: var(--text); }
   .cl-card a:hover .cl-card-arrow { color: var(--text); transform: translate(2px, -2px); }
 }
-@media (max-width: 899px) { .cl-drop-side { order: -1; } }
-@media (min-width: 900px) {
-  .cl-drop-body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 3rem; align-items: start; }
-  .cl-drop-side { position: sticky; top: 2rem; }
+
+/* Round icon buttons: the panel's close and its archive (or restore and
+   delete), and the same archive in an open fold's head on phones. */
+.cl-panel-close,
+.cl-panel-icon {
+  display: grid;
+  place-items: center;
+  width: var(--toggle-size);
+  height: var(--toggle-size);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s, transform 0.15s;
+}
+.cl-panel-icon:disabled { opacity: 0.5; cursor: progress; }
+/* Delete, asking: the button opens into its question, in full ink. */
+.cl-panel-icon.is-confirm { width: auto; padding: 0 1rem; font: inherit; font-size: 0.8125rem; color: var(--text); background-color: color-mix(in srgb, var(--text) 6%, transparent); white-space: nowrap; }
+.cl-panel-close svg, .cl-panel-icon svg { width: var(--cl-icon); height: var(--cl-icon); }
+.cl-panel-close:active, .cl-panel-icon:active { transform: scale(0.94); transition-duration: 0.08s; }
+.cl-panel-close:focus-visible, .cl-panel-icon:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (hover: hover) {
+  .cl-panel-close:hover, .cl-panel-icon:hover { color: var(--text); background-color: color-mix(in srgb, var(--text) 5%, transparent); }
 }
 
 /* —— The client panel (desktop) ——
@@ -304,6 +451,17 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
 .cl-panel { display: none; }
 @media (min-width: 900px) {
   :root { --panel-w: clamp(30rem, 54vw, 54rem); }
+  /* The panel's inset, and its title's size and lead-in: the archive and
+     close buttons are centred on the title's line from these. */
+  .cl-panel {
+    --panel-pad: 2.5rem;
+    --panel-title: clamp(2.5rem, 6.5cqi, 3.75rem);
+    --panel-title-top: 0.25rem;
+    /* 0.63em down the title: the middle of its capitals, which is where the
+       eye reads its centre (measured in Instrument Serif). */
+    --panel-btn-top: calc(var(--panel-pad) + var(--panel-title-top) + var(--panel-title) * 0.63 - var(--toggle-size) / 2);
+    --panel-btn-right: calc(var(--panel-pad) + (var(--cl-icon) - var(--toggle-size)) / 2);
+  }
 
   .cl-panel {
     display: block;
@@ -341,69 +499,45 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    padding: 2.25rem 2.5rem 2.5rem;
+    padding: var(--panel-pad);
   }
   /* One client swapped for another settles in, like the rows behind the menu's glass. */
   .cl-panel-scroll.is-new > * { animation: cl-settle 0.45s cubic-bezier(0.25, 0.8, 0.25, 1) both; }
   @keyframes cl-settle { from { opacity: 0; translate: 0 6px; } }
 
-  /* Close: two crossed hairlines, pinned while the panel scrolls. */
+  /* Close: two crossed hairlines, pinned while the panel scrolls. Centred
+     on the title's line; the icon's right edge on the panel's inset. */
   .cl-panel-close {
     position: absolute;
     z-index: 1;
-    top: 1.75rem;
-    right: 1.75rem;
-    display: grid;
-    place-items: center;
-    width: var(--toggle-size);
-    height: var(--toggle-size);
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
-    transition: color 0.2s, background-color 0.2s, transform 0.15s;
+    top: var(--panel-btn-top);
+    right: var(--panel-btn-right);
   }
-  .cl-panel-close svg { width: 1.25rem; height: 1.25rem; }
-  .cl-panel-close:active { transform: scale(0.94); transition-duration: 0.08s; }
-  .cl-panel-close:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-  @media (hover: hover) {
-    .cl-panel-close:hover { color: var(--text); background-color: color-mix(in srgb, var(--text) 5%, transparent); }
+  /* Archive (or restore and delete) sits just left of the close. */
+  .cl-panel-acts {
+    position: absolute;
+    z-index: 1;
+    top: var(--panel-btn-top);
+    right: calc(var(--panel-btn-right) + var(--toggle-size) + 0.25rem);
+    display: flex;
+    gap: 0.25rem;
   }
 
   .cl-panel-title {
     font-family: 'Instrument Serif', serif;
-    font-style: italic;
+    font-style: normal;
     font-weight: 400;
-    font-size: clamp(2.5rem, 6.5cqi, 3.75rem);
+    font-size: var(--panel-title);
     line-height: 0.95;
     letter-spacing: -0.03em;
-    padding: 0.35rem 3.5rem 0.1em 0;      /* clear of the close button */
+    /* Clear of the buttons: the ones beside it, less the inset they share. */
+    padding: var(--panel-title-top) calc(var(--panel-btn-right) - var(--panel-pad) + var(--toggle-size) * 2 + 0.25rem + 1rem) 0.1em 0;
   }
+  .cl-panel:has(.cl-panel-icon + .cl-panel-icon) .cl-panel-title { padding-right: calc(var(--panel-btn-right) - var(--panel-pad) + var(--toggle-size) * 3 + 0.5rem + 1rem); }
   .cl-panel-title:focus { outline: none; }
 
-  /* Projects: each one's description, a box written in like the notes. */
-  .cl-projects {
-    display: grid;
-    gap: 1.25rem;
-    margin: 1.5rem 0 2.25rem;
-    padding-bottom: 2.25rem;
-    border-bottom: 1px solid var(--text);
-  }
-  .cl-bio .cl-notes-text { min-height: 0; }
-  .cl-panel-contact { color: var(--muted); }
-  .cl-panel-contact a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 0.2em; transition: color 0.2s, text-decoration-color 0.2s; }
-  @media (hover: hover) { .cl-panel-contact a:hover { color: var(--text); text-decoration-color: var(--text); } }
-
-  /* Files and notes: side by side when the panel is wide enough, else one
-     column with the notes first, as on phones. */
-  .cl-panel .cl-drop-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding: 0; }
-  .cl-panel .cl-drop-side { order: -1; position: static; }
-  @container (min-width: 46rem) {
-    .cl-panel .cl-drop-body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 2.5rem; }
-    .cl-panel .cl-drop-side { order: 0; position: sticky; top: 5rem; }   /* clear of the close button */
-  }
+  .cl-panel .cl-top { margin-top: 1.25rem; }
+  .cl-panel .cl-drop-body { padding: 0; }
   .cl-panel .cl-drop-files > .cl-rows:last-child > .cl-row:last-child { border-bottom: 1px solid var(--rule); }
 
   /* The board makes room. */
@@ -417,7 +551,7 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
   .cl-client .cl-drop-head::before {
     content: '';
     position: absolute;
-    inset: 0.75rem -1rem;
+    inset: 0.5rem -0.75rem;               /* the same reach as a row's wash */
     z-index: -1;
     border-radius: 1.25rem;
     background-color: transparent;
@@ -442,9 +576,9 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
   width: 100%;
   box-sizing: border-box;
   min-height: 10rem;
-  padding: 0.85rem 1rem;
+  padding: 1rem;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: 1rem;
   outline: 1px solid var(--rule);
   background-color: color-mix(in srgb, var(--bg) 55%, transparent);
   color: var(--text);
@@ -459,31 +593,180 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
 .cl-drop-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 0.3rem; border-radius: 0.25rem; }
 @media (hover: hover) { .cl-drop-head:hover .cl-drop-toggle { color: var(--muted); } }
 
+/* —— Status ——
+   A pill filled in the archive's dusk palette (archive/style.css), the word
+   set in bold ink on it: a lead is plum, active work ember, waiting on the client
+   rose; done is a jade of its own. Ink, not white, reads on every fill in
+   both themes (4.6:1 and up). The same pill sits beside the time on the
+   board and at the head of an open client, and either one changes it: the
+   pill is a button that opens a small menu of the four, drawn here like the
+   time sheet (paper, hairline, soft shadow), each status led by its own
+   dot. The pill draws at 28px so it sits quietly beside the round time
+   button; its tap area reaches out to the same 44px. */
+:root {
+  --st-ink: #1f1f28;
+  --st-lead: #a479e0;
+  --st-active: #ff6e46;
+  --st-waiting: #eb5078;
+  --st-done: #2fbf8a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --st-lead: #b896ee;
+    --st-active: #ff9468;
+    --st-waiting: #f27a98;
+    --st-done: #5fd4a6;
+  }
+}
+[data-status="lead"]    { --st: var(--st-lead); }
+[data-status="active"]  { --st: var(--st-active); }
+[data-status="waiting"] { --st: var(--st-waiting); }
+[data-status="done"]    { --st: var(--st-done); }
+.cl-status {
+  position: relative; flex: none;
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 0.5rem 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--st);
+  color: var(--st-ink);
+  font: inherit;
+  font-size: 0.8125rem; font-weight: 700; line-height: 1; white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s, transform 0.15s, opacity 0.2s;
+}
+/* The full 44px tap area, unseen around the 28px pill. */
+.cl-status::before {
+  content: '';
+  position: absolute;
+  inset: calc((var(--toggle-size) - 1.75rem) / -2) -0.25rem;
+}
+.cl-status .cl-chev {
+  width: 0.875rem; height: 0.875rem; margin: 0; stroke-width: 2.25;
+  transition: transform 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.cl-status[aria-expanded="true"] .cl-chev { transform: rotate(180deg); }
+.cl-status:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.cl-status:active { transform: scale(0.96); transition-duration: 0.08s; }
+/* Saving: the pill holds its new word, faded, until the save lands. */
+.cl-status[aria-busy="true"] { opacity: 0.55; cursor: progress; }
+@media (hover: hover) {
+  .cl-status:hover,
+  .cl-status[aria-expanded="true"] { background-color: color-mix(in srgb, var(--st) 88%, var(--st-ink)); }
+  /* Pointing at the pill isn't pointing at the client: the row stays still. */
+  .cl-drop-head:has(.cl-status:hover) .cl-drop-toggle { color: inherit; }
+}
+@media (min-width: 900px) and (hover: hover) {
+  .cl-client:not(.is-active) .cl-drop-head:has(.cl-status:hover)::before { background-color: transparent; }
+}
+
+/* The menu: set by clients.js under its pill (above, near the window's
+   foot) in the top layer. Each row is tinted with its own status colour
+   while it's pointed at or focused; the current one carries a check. */
+.cl-status-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 9rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  outline: 1px solid var(--rule);
+  background-color: var(--bg);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  font-family: 'Oxygen', sans-serif;
+  font-size: 0.8125rem; line-height: 1;
+  overflow: visible;
+}
+.cl-status-menu:popover-open {
+  display: grid;
+  animation: cl-status-in 0.16s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.cl-status-menu.is-up:popover-open { animation-name: cl-status-up; }
+@keyframes cl-status-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes cl-status-up { from { opacity: 0; transform: translateY(4px); } }
+.cl-status-opt {
+  display: flex; align-items: center; gap: 0.6rem;
+  min-height: 2.25rem;
+  margin: 0;
+  padding: 0 0.5rem 0 0.65rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cl-status-opt:focus { outline: none; }
+.cl-status-opt:focus-visible,
+.cl-status-opt:hover { background-color: color-mix(in srgb, var(--st) 22%, transparent); }
+.cl-status-opt:active { background-color: color-mix(in srgb, var(--st) 34%, transparent); }
+.cl-status-dot {
+  flex: none;
+  width: 0.625rem; height: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--st);
+}
+.cl-status-check { flex: none; width: 1rem; height: 1rem; margin-left: auto; visibility: hidden; }
+.cl-status-opt[aria-checked="true"] .cl-status-check { visibility: visible; }
+/* Fingers get rows a full 44px tall. */
+@media (pointer: coarse) {
+  .cl-status-opt { min-height: var(--toggle-size); font-size: 0.9375rem; }
+  .cl-status-menu { min-width: 10.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cl-status-menu:popover-open { animation: none; }
+  .cl-status .cl-chev { transition: none; }
+}
+
+/* On the board it sits centred on the round time button beside it. */
+.cl-drop-log .cl-time-line { display: flex; align-items: center; }
+
 /* —— Page head —— */
-.cl-head { padding-bottom: 2.5rem; border-bottom: 1px solid var(--text); }
+/* No rule under the figures: the cards close the head, and the board's
+   first name follows on its own padding. */
+.cl-head { padding-bottom: 0.75rem; }
 .cl-head > .cl-title { margin-bottom: 0.5rem; }
 .cl-bar { display: flex; justify-content: space-between; margin-bottom: 1.25rem; font-size: 0.8125rem; color: var(--muted); }
 
-/* Figures: Oxygen, tabular, the unit set small. */
+/* Figures: hairline cards like the home page's, Instrument Serif, the
+   unit set small. The number reads first: column-reverse lifts it above
+   its label while the markup keeps dt before dd. */
+.cl-head { container-type: inline-size; }
 .cl-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 1.5rem 2rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.5rem, 2cqi, 1rem);
   margin-top: 2.5rem;
+}
+.cl-stats > div {
+  padding: 1.5rem 1.5rem 1.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;                  /* the home figures' 16px */
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
 }
 .cl-stats dt { font-size: 0.8125rem; color: var(--muted); }
 .cl-stats dd {
-  margin-top: 0.35rem;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 300;
+  margin-bottom: 0.75rem;
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(2rem, 9cqi, 3.5rem);
+  font-weight: 400;
+  white-space: nowrap;
   line-height: 1;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 .cl-unit { font-size: 0.45em; letter-spacing: 0; color: var(--muted); margin: 0 0.15em 0 0.02em; vertical-align: 0.65em; }
 
 /* —— Sections —— */
-.cl-section { padding: 2.75rem 0; border-bottom: 1px solid var(--rule); }
+.cl-section { padding: 2.5rem 0; border-bottom: 1px solid var(--rule); }
 .cl-section:last-child,
 .cl-section:has(+ .cl-panel) { border-bottom: 0; }
 
@@ -495,7 +778,7 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
   grid-template-columns: 1fr auto;
   gap: 0.15rem 1rem;
   align-items: baseline;
-  padding: 0.85rem 0;
+  padding: 0.75rem 0;
   border-top: 1px solid var(--rule);
 }
 .cl-row:last-child { border-bottom: 1px solid var(--rule); }
@@ -527,7 +810,7 @@ span.cl-row-name { cursor: default; }
 .cl-row::before {
   content: '';
   position: absolute;
-  inset: 0.3rem -0.75rem;
+  inset: 0.25rem -0.75rem;
   z-index: -1;
   border-radius: 0.75rem;
   background-color: transparent;
@@ -571,26 +854,31 @@ span.cl-row-name { cursor: default; }
 }
 /* —— Small screens —— */
 @media (max-width: 768px) {
-  /* Head: number and name on one baseline; the time row under the name,
-     starting on the same edge, small until it's used. */
-  .cl-drop-head { grid-template-columns: minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.75rem; padding: 1.5rem 0; }
-  .cl-drop-log { grid-column: 1; justify-self: stretch; flex-direction: row; flex-wrap: wrap; gap: 0.5rem 0.75rem; padding-top: 0; }
-  .cl-drop-log .cl-log { flex-direction: row; justify-content: flex-start; }
-  .cl-drop-log .cl-log-input { box-sizing: border-box; width: 5.25rem; padding: 0.3rem 0.75rem; font-size: 0.75rem; }
+  /* Head: the name on the left, the time and its button on the right, as on
+     desktop. Open, the field takes the whole row under the name. */
+  .cl-drop-head { row-gap: 0.75rem; padding: 1rem 0; }
+  .cl-new-head { padding: 1rem 0; }
+  .cl-drop-log { flex-wrap: nowrap; }
+  .cl-drop-head:has(.cl-log.is-open) .cl-drop-log { grid-column: 1 / -1; justify-self: stretch; flex-direction: row; }
   .cl-drop-log .cl-time-line { font-size: 0.75rem; }
   /* Open: the field takes the whole row and the total steps aside, so
      nothing shifts sideways while typing; the sheet matches its width. */
   .cl-drop-log:has(.cl-log.is-open) .cl-log:not(.is-open),
   .cl-drop-log:has(.cl-log.is-open) .cl-time-line { display: none; }
   .cl-drop-log .cl-log.is-open { flex: 1 1 100%; }
-  .cl-drop-log .cl-log.is-open .cl-log-input { width: 100%; }
+  .cl-drop-log .cl-log.is-open .cl-log-field,
+  .cl-drop-log .cl-log-field:focus-within { flex: 1 1 auto; }
+  .cl-drop-log .cl-log.is-open .cl-log-input,
   .cl-drop-log .cl-log-input:focus { width: 100%; }
   .cl-drop-log .cl-pop { left: 0; right: 0; width: auto; }
   /* Body: the same left edge as the name above it. */
-  .cl-drop-body { padding: 0 0 1.75rem; gap: 1.75rem; }
-  .cl-notes-text { min-height: 7rem; }
+  .cl-drop-body { padding: 0 0 1rem; }   /* the head's own 1rem, below */
   .cl { padding: 0 1.5rem 3rem; }
   #cl-app { padding-top: var(--page-top); }
+  .cl-stats { margin-top: 1.75rem; }
+  .cl-stats > div { padding: 1rem 0.75rem 1.25rem; }
+  .cl-stats dt { font-size: 0.75rem; }
+  .cl-stats dd { margin-top: 0.5rem; font-size: clamp(1.75rem, 8cqi, 2.5rem); }
   .cl-form-row { flex-direction: column; }
 }
 
@@ -622,3 +910,61 @@ span.cl-row-name { cursor: default; }
 
 /* —— A locked client page's sign-in (clients/locked.js): no site chrome —— */
 .cl-locked #cl-app { min-height: 70svh; }
+
+/* —— Archive ——
+   Archiving is offered only inside an open client: a tray icon beside the
+   panel's close on desktop; on phones, the same icon takes the place of the
+   time in the open fold's head, beside the clock.
+   Archived clients fold away under the board, behind one quiet heading; open,
+   they're the same rows as the rest. */
+.cl-drop-acts { display: none; }
+@media (max-width: 899px) {
+  /* Open, the name takes the whole width, and under it one row of
+     controls: the status on the name's left edge, the archive and the
+     clock on the right one. The fold below opens straight on the contact. */
+  .cl-drop-head:has(.cl-drop-toggle[aria-expanded="true"]) { grid-template-columns: minmax(0, 1fr); row-gap: 0.5rem; }
+  .cl-drop-head:has(.cl-drop-toggle[aria-expanded="true"]) .cl-drop-log { justify-self: stretch; column-gap: 0.25rem; }
+  .cl-drop-head:has(.cl-drop-toggle[aria-expanded="true"]) .cl-time-line { order: 2; margin-right: auto; }
+  .cl-drop-head:has(.cl-drop-toggle[aria-expanded="true"]) .cl-drop-acts { order: 1; display: flex; gap: 0.25rem; }
+  .cl-drop-fold .cl-client-meta > .cl-status { display: none; }
+  .cl-drop-log:has(.cl-log.is-open) .cl-drop-acts { display: none; }   /* writing time: the field has the row */
+  /* The contact: name and role on one line, the email on the next, no
+     dot left hanging at the start of it. */
+  .cl-contact-email { display: block; }
+  .cl-contact-email > .cl-sep { display: none; }
+}
+.cl-archive-head { margin: 2rem 0 0.75rem; }   /* room between the pill and the rows it opens */
+/* The toggle: the word and its count, no ring; hover and open give it the
+   soft fill and full ink. */
+.cl-archive-toggle {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 0.6rem 0 0.75rem;
+  margin-left: -0.75rem;                  /* the word lines up with the names */
+  border: 0; border-radius: 999px;
+  background-color: transparent;
+  font: inherit; color: var(--muted); cursor: pointer;
+  transition: color 0.2s, background-color 0.2s, outline-color 0.2s, transform 0.15s;
+}
+.cl-archive-count {
+  display: inline-grid; place-items: center;
+  min-width: 1.4rem; height: 1.4rem; padding: 0 0.4rem; box-sizing: border-box;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--text) 6%, transparent);
+  font-size: 0.75rem; line-height: 1; font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s;
+}
+.cl-chev { width: 1rem; height: 1rem; margin-left: -0.1rem; transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1); }
+.cl-archive-toggle[aria-expanded="true"] {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.cl-archive-toggle[aria-expanded="true"] .cl-archive-count { background-color: color-mix(in srgb, var(--text) 8%, transparent); }
+.cl-archive-toggle[aria-expanded="true"] .cl-chev { transform: rotate(180deg); }
+.cl-archive-toggle:active { transform: scale(0.96); transition-duration: 0.08s; }
+.cl-archive-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (hover: hover) {
+  .cl-archive-toggle:hover { color: var(--text); background-color: color-mix(in srgb, var(--text) 5%, transparent); }
+}
+.cl-archive-list[hidden] { display: none; }
+.cl-archive-list > .cl-section:last-child { border-bottom: 0; }

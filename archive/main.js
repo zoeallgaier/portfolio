@@ -194,7 +194,7 @@
 
     getJSON(grid.dataset.src)
       .then(photos => {
-        // data-order="file" keeps the JSON's own order (the Archive);
+        // data-order="file" keeps the JSON's own order (Misc. Design);
         // otherwise newest first.
         if (grid.dataset.order !== 'file') photos.sort(newestFirst);
         // Read each thumb's size first so the columns balance before anything shows.
@@ -450,10 +450,10 @@
       `</div>`;
 
     if ((item.gallery || item.project) && thumbHtml) {
-      // The Gallery, Archive, Recursia and Metalheart read like a project on the home page
+      // The Gallery, Misc. Design, Recursia and Metalheart read like a project on the home page
       // (.work-item in css/index.css): image on top, then title, role and
       // results: a count, then what kind of work it is (a project) or when it
-      // was last updated (the Archive, from its gallery's newest photo). A
+      // was last updated (Misc. Design, from its gallery's newest photo). A
       // project's count is written in content.json.
       const count = item.gallery
         ? item.photoCount && `<b>${item.photoCount}</b> ${item.countLabel || 'photos'}`

@@ -1,6 +1,6 @@
 /* reveal.js — letter-by-letter blur-in for display titles. ONE implementation
    shared by the home hero (.hero-name), the about and resume titles
-   (.about-title, .cv-name), Marginalia's title (.marg-hero-title) and the
+   (.about-title, .cv-name), the Archive's title (.marg-hero-title) and the
    project pages (.project-name).
    The band-name generator keeps its own copy — it re-splits on every regenerate.
    Splits each title into word > char-mask > char spans with staggered delays.

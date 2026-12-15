@@ -60,6 +60,16 @@
       .notfound-links a:hover { border-color: var(--text); }
     }
   </style>
+  <script>
+    // The Archive used to live at /marginalia/, and Misc. Design at
+    // posts/archive.html: send old links to the new address.
+    (function () {
+      var p = location.pathname;
+      if (p.indexOf('/marginalia') !== 0) return;
+      p = p.replace(/^\/marginalia/, '/archive').replace(/\/posts\/archive\.html$/, '/posts/misc-design.html');
+      location.replace(p + location.search + location.hash);
+    })();
+  </script>
 </head>
 
 <body>
@@ -75,7 +85,7 @@
       <p>The link may be out of date, or the project moved somewhere new.</p>
       <div class="notfound-links">
         <a href="/">Back to work</a>
-        <a href="/marginalia/">Marginalia</a>
+        <a href="/archive/">The Archive</a>
         <a href="/about.html">About</a>
       </div>
     </section>

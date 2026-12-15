@@ -22,9 +22,9 @@ def read(p): return (ROOT / p).read_text().rstrip("\n")
 MARGINALIA_NAV = read("partials/marginalia-nav.html")
 FOOTER         = read("partials/footer.html")
 
-# Marginalia pages share one nav + the common footer.
-marginalia_pages = glob.glob(str(ROOT / "marginalia/index.html")) + \
-                   glob.glob(str(ROOT / "marginalia/posts/*.html"))
+# The Archive pages share one nav + the common footer.
+marginalia_pages = glob.glob(str(ROOT / "archive/index.html")) + \
+                   glob.glob(str(ROOT / "archive/posts/*.html"))
 
 NAV_RE    = re.compile(r"[ \t]*<nav>.*?</nav>", re.S)
 FOOTER_RE = re.compile(r"[ \t]*<footer\b[^>]*>.*?</footer>", re.S)

@@ -1,4 +1,4 @@
-/* reel.js — Marginalia's projects as a curved, endless reel. Brought back
+/* reel.js — the Archive's projects as a curved, endless reel. Brought back
    from the home page's old work reel (js/carousel.js, removed in f2b3499);
    the motion is unchanged. What differs here: the cards are built by main.js
    from content.json, so main.js calls window.marginaliaReel(root) once they
@@ -31,7 +31,7 @@
    finish.
 
    Without JS .feed-work is the ordinary 2-column grid; .is-reel switches the
-   layout over (marginalia/style.css). */
+   layout over (archive/style.css). */
 (function () {
   const SLIDE = '.entry--project';
   const ANGLE = 9 * Math.PI / 180;  // tilt between neighbouring cards

@@ -32,7 +32,7 @@
   /* Chrome motion: a quick start that settles slowly, like an iOS sheet. */
   --ease-chrome: cubic-bezier(0.32, 0.72, 0, 1);
 
-  /* Card grids: the home figures and work, and the Marginalia projects.
+  /* Card grids: the home figures and work, and the Archive projects.
      The inset from the page edge, the gutter between cards, and the space
      above and below each project card. */
   --grid-inset: 2rem;
@@ -533,9 +533,10 @@ nav .nav-fold {
 
   html:has(.nav-toggle[aria-expanded="true"]) { overflow: hidden; }
 
+  /* On the page's 1.5rem gutter, so its edge lines up with the content's. */
   .nav-toggle {
     top: var(--toggle-top);
-    right: calc(1rem + env(safe-area-inset-right, 0px));
+    right: calc(1.5rem + env(safe-area-inset-right, 0px));
   }
 
   nav {
@@ -644,17 +645,17 @@ footer {
   color: var(--muted);
 }
 
-/* Studio and Marginalia: just the bottom line, no pitch above it
+/* Studio and the Archive: just the bottom line, no pitch above it
    (chrome.js adds the class). */
 .footer-slim { padding-top: 2rem; padding-bottom: 2rem; }
 .footer-slim .footer-bottom { margin-top: 0; }
 
 /* ── Shared animation ──
    fadeUp: the home and project pages. blurUp: the same rise through a soft
-   blur (about, resume, Marginalia, the studio); it ends on `none`, not
+   blur (about, resume, the Archive, the studio); it ends on `none`, not
    blur(0), so nothing at rest carries a filter for WebKit to clip.
    enterAfter: a plain rise on `translate`, for blocks too large to blur
-   cheaply (the work grid, the Marginalia reel). */
+   cheaply (the work grid, the Archive reel). */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -669,7 +670,7 @@ footer {
 
 /* ── Letter reveal (built by js/reveal.js) ──
    Every display title: the home name, the about, resume and studio titles,
-   Marginalia's and each project's. Where JS runs, the title stays hidden
+   the Archive's and each project's. Where JS runs, the title stays hidden
    until reveal.js has split it, so the plain text never flashes first; it
    sets inline opacity: 1 once built (at once under reduced motion). If the
    script never arrives, titleFailsafe shows the plain title after 3s. */

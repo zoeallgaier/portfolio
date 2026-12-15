@@ -4,18 +4,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="robots" content="noindex" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#e1e1e8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0e0e15" media="(prefers-color-scheme: dark)" />
-  <title>Post Title | Marginalia</title>
-  <meta name="description" content="One-sentence summary of the post." />
-  <meta property="og:type" content="article" />
-  <meta property="og:title" content="Post Title | Marginalia" />
-  <meta property="og:description" content="One-sentence summary of the post." />
-  <meta property="og:url" content="https://zoeallgaier.com/marginalia/posts/new-post.html" />
+  <title>Misc. Design | The Archive</title>
+  <meta name="description" content="Miscellaneous design work by Zoe Allgaier: posters, editorial, 3D, motion and more." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Misc. Design | The Archive" />
+  <meta property="og:description" content="Miscellaneous design work by Zoe Allgaier: posters, editorial, 3D, motion and more." />
+  <meta property="og:url" content="https://zoeallgaier.com/archive/posts/misc-design.html" />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
@@ -33,37 +32,24 @@
   <nav data-chrome="nav"></nav>
 
   <main id="main-content" tabindex="-1">
-    <article class="post-wrap">
+    <article class="post-wrap post-wrap--gallery">
 
       <a href="../" class="back-link">← All entries</a>
 
-      <h1 class="post-title">Post Title</h1>
+      <h1 class="post-title">Misc. Design</h1>
 
       <div class="post-meta">
-        <a class="post-type" href="/marginalia/?filter=posts">post</a>
-        <span class="meta-sep" aria-hidden="true">–</span>
-        <span class="post-date">November 16, 2026</span>
+        <span class="post-sub">Miscellaneous design work. These images are not AI generated.</span>
       </div>
 
-      <div class="post-body">
-
-        <p>I’m frustrated with the profession of “design.” Graphic Design especially, has become dreadful. Pretty shapes to make marketing schemes palatable to the illiterate audience of the attention economy.</p>
-
-        <p></p>
-
-        <h1>A section heading</h1>
-
-        <p>Keep going.</p>
-
-        <blockquote>A pull quote or key idea.</blockquote>
-
-        <p class="litany">A litany line,<br>
-        another line,<br>
-        a third.</p>
-
-        <p>Closing thought.</p>
-
-      </div>
+      <!-- Works load from ../misc-design.json in the order written there (newest first
+           by date). To add one: put the web
+           version (2400px long edge) in /_projects/Archive/, a 900px copy in
+           /_projects/Archive/thumbs/, the master in /_source/Archive/, then add
+           { "src": "...", "thumb": "...", "date": "YYYY-MM-DD", "caption": "Title", "alt": "what's in it" }
+           with the file's created date. A video takes "video": true, and its
+           thumb is a still from it (the poster). -->
+      <div id="gallery" class="gallery" data-src="../misc-design.json" data-order="file"></div>
 
     </article>
   </main>

@@ -4,14 +4,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="robots" content="noindex" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#e1e1e8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0e0e15" media="(prefers-color-scheme: dark)" />
-  <!-- Update the title below -->
-  <title>Post Title | Marginalia</title>
+  <title>Cybershot Gallery | The Archive</title>
+  <meta name="description" content="Photos from Zoe Allgaier’s Sony Cybershot." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Cybershot Gallery | The Archive" />
+  <meta property="og:description" content="Photos from Zoe Allgaier’s Sony Cybershot." />
+  <meta property="og:url" content="https://zoeallgaier.com/archive/posts/gallery.html" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/sig-180.png" />
@@ -28,35 +32,22 @@
   <nav data-chrome="nav"></nav>
 
   <main id="main-content" tabindex="-1">
-    <article class="post-wrap">
+    <article class="post-wrap post-wrap--gallery">
 
       <a href="../" class="back-link">← All entries</a>
 
-      <!-- Update title -->
-      <h1 class="post-title">Post Title</h1>
+      <h1 class="post-title">Cybershot Gallery</h1>
 
       <div class="post-meta">
-        <!-- Update date -->
-        <a class="post-type" href="/marginalia/?filter=posts">post</a>
-        <span class="meta-sep" aria-hidden="true">–</span>
-        <span class="post-date">Month DD, YYYY</span>
+        <span class="post-sub">Sony Cybershot</span>
       </div>
 
-      <div class="post-body">
-
-        <!-- Write your post here. Use <p> for paragraphs, <h1> for headings, <blockquote> for pull quotes. -->
-
-        <p>Your first paragraph.</p>
-
-        <h1>A section heading</h1>
-
-        <p>Keep going.</p>
-
-        <blockquote>A pull quote or key idea.</blockquote>
-
-        <p>Closing thought.</p>
-
-    </div>
+      <!-- Photos load from ../photos.json. To add one: put the web version
+           (2400px long edge) in /_projects/Cybershot/, a 900px copy in
+           /_projects/Cybershot/thumbs/, the full-res master in /_source/Cybershot/,
+           then add a line: { "src": "...", "thumb": "...", "date": "YYYY-MM-DD", "alt": "what's in it" }
+           ("caption" is optional and shows beside the date). -->
+      <div id="gallery" class="gallery" data-src="../photos.json"></div>
 
     </article>
   </main>

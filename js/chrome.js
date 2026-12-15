@@ -25,24 +25,24 @@
     ['/hipower.html',   'HIPOWER'],
     ['/anyhour.html',   'Any Hour'],
   ];
-  // Marginalia's pinned projects (the "pinned" entries in
-  // marginalia/content.json, same order), folded under Marginalia.
+  // the Archive's pinned projects (the "pinned" entries in
+  // archive/content.json, same order), folded under the Archive.
   const MARG_PROJECTS = [
-    ['/marginalia/posts/gallery.html', 'Cybershot Gallery'],
+    ['/archive/posts/gallery.html', 'Cybershot Gallery'],
     ['/recursia.html',   'Recursia'],
     ['/metalheart.html', 'Metalheart'],
-    ['/marginalia/posts/archive.html', 'The Archive'],
+    ['/archive/posts/misc-design.html', 'Misc. Design'],
   ];
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onHome  = () => location.pathname === '/' || location.pathname === '/index.html';
 
   const footer = document.querySelector('footer[data-chrome="footer"]');
-  // In the studio and Marginalia the footer drops the pitch and slims down
+  // In the studio and the Archive the footer drops the pitch and slims down
   // (.footer-slim in base.css). Both sections are reached from the menu, and
   // app.js never routes into them, so this is decided once per load.
   if (footer) {
-    const slim = /^\/(clients|marginalia)\//.test(location.pathname);
+    const slim = /^\/(clients|archive)\//.test(location.pathname);
     footer.classList.toggle('footer-slim', slim);
     footer.innerHTML = (slim ? '' :
       '<p class="footer-prompt">If you\'ve got a project where graphic, motion, and web all need to show up as one thing, I\'d love to hear about it.</p>' +
@@ -84,7 +84,7 @@
       '<span class="nav-label">Home</span></a>' +
     '<div class="nav-links">' +
       group('nav-projects', '/#work', 'Portfolio', 'Projects', PROJECTS, ' class="nav-work"') +
-      group('nav-marg', '/marginalia/', 'Marginalia', 'Marginalia projects', MARG_PROJECTS, ' data-section') +
+      group('nav-marg', '/archive/', 'The Archive', 'The Archive projects', MARG_PROJECTS, ' data-section') +
       '<a href="/about.html">About</a>' +
       '<a href="/resume.html">Resume</a>' +
       '<a href="/clients/" data-section>Studio</a>' +
@@ -99,7 +99,7 @@
   const pageLinks = [logo, ...nav.querySelectorAll('.nav-sub a, .nav-links > a, .nav-head > a')]
     .filter(a => a !== workLink && a !== contactLink);
 
-  /* ── Folds ── Portfolio and Marginalia start folded; the one holding the
+  /* ── Folds ── Portfolio and the Archive start folded; the one holding the
      page you're on opens itself when a route lands. One open at a time, so
      both lists never push Contact out of the drawer. */
   const folds = [...nav.querySelectorAll('.nav-fold')];
@@ -120,7 +120,7 @@
   function syncNav() {
     workLink.setAttribute('href', onHome() ? '#work' : '/#work');
     pageLinks.forEach(a => {
-      // Marginalia and the studio are whole sections: any page inside one
+      // The Archive and the studio are whole sections: any page inside one
       // (a post, a client panel) marks it.
       const here = a === logo ? onHome()
         : a.hasAttribute('data-section') ? location.pathname.startsWith(a.getAttribute('href'))

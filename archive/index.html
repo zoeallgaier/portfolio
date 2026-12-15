@@ -9,18 +9,20 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#e1e1e8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0e0e15" media="(prefers-color-scheme: dark)" />
-  <title>Cybershot Gallery | Marginalia</title>
-  <meta name="description" content="Photos from Zoe Allgaier’s Sony Cybershot." />
+  <title>The Archive</title>
+  <meta name="description" content="The Archive: Zoe Allgaier’s running feed of posts, finds, and books." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Cybershot Gallery | Marginalia" />
-  <meta property="og:description" content="Photos from Zoe Allgaier’s Sony Cybershot." />
-  <meta property="og:url" content="https://zoeallgaier.com/marginalia/posts/gallery.html" />
+  <meta property="og:title" content="The Archive" />
+  <meta property="og:description" content="Zoe Allgaier’s running feed of posts, finds, and books." />
+  <meta property="og:url" content="https://zoeallgaier.com/archive/" />
   <meta name="twitter:card" content="summary" />
+  <meta name="apple-mobile-web-app-title" content="The Archive" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/sig-180.png" />
+  <link rel="manifest" href="/site.webmanifest" />
   <link rel="stylesheet" href="/css/base.css" />
-  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="style.css" />
   <link rel="preload" href="/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/oxygen-300.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -31,25 +33,13 @@
 
   <nav data-chrome="nav"></nav>
 
-  <main id="main-content" tabindex="-1">
-    <article class="post-wrap post-wrap--gallery">
-
-      <a href="../" class="back-link">← All entries</a>
-
-      <h1 class="post-title">Cybershot Gallery</h1>
-
-      <div class="post-meta">
-        <span class="post-sub">Sony Cybershot</span>
-      </div>
-
-      <!-- Photos load from ../photos.json. To add one: put the web version
-           (2400px long edge) in /_projects/Cybershot/, a 900px copy in
-           /_projects/Cybershot/thumbs/, the full-res master in /_source/Cybershot/,
-           then add a line: { "src": "...", "thumb": "...", "date": "YYYY-MM-DD", "alt": "what's in it" }
-           ("caption" is optional and shows beside the date). -->
-      <div id="gallery" class="gallery" data-src="../photos.json"></div>
-
-    </article>
+  <main id="main-content" tabindex="-1" data-backdrop="quiet">
+    <section class="marg-hero">
+      <h1 class="marg-hero-title">The Archive</h1>
+      <p class="marg-hero-tagline">What I make, what I write, and what I can’t stop recommending.</p>
+    </section>
+    <!-- add new entries to content.json to update the feed -->
+    <div id="feed" class="feed"></div>
   </main>
 
   <footer id="contact" data-chrome="footer"></footer>
@@ -57,8 +47,11 @@
   <script src="/js/chrome.js"></script>
 
   <script src="/js/backdrop.js"></script>
-  <script src="../main.js"></script>
+  <script src="/js/reveal.js" fetchpriority="high"></script>
+  <script src="reel.js"></script>
+  <script src="main.js"></script>
 
   <script src="/js/footer.js"></script>
 </body>
 </html>
+

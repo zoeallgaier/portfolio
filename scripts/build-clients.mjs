@@ -27,6 +27,10 @@
    The passwords live in _clients/_keys.json ("studio", "pages.<path>").
    Change one there and rebuild. Delete _clients/.build-cache.json to re-key everything.
 
+   Clients can be added, renamed, archived and deleted from the studio
+   (through the gist, or the local server); deleted ones move to
+   _clients/_deleted/.
+
    Inside each client folder:
      client.json   the manifest (contact, billing, projects, links to client reports)
      PM/time.csv   time log: date,hours,project,task,invoice,id
@@ -192,6 +196,96 @@ function editTime({ client, edit, deleted, duration, hours, task, date }) {
   return { dir, deleted: !!deleted, date: row.date, hours: row.hours, project: row.project };
 }
 
+/* —— Clients added or renamed from the studio ——
+   The studio's "New client" field and each client's name in the panel send
+   { slug, name }. A slug already in _clients/ renames that client (its
+   client.json "name"; the folder and slug stay, so links, notes and time
+   keep). A new slug copies _clients/_Client into a folder named for it. */
+const TEMPLATE = path.join(SRC, '_Client');
+const slugOf = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+function upsertClient({ slug, name }) {
+  name = String(name || '').trim();
+  slug = slugOf(slug || name);
+  if (!name || !slug) throw new Error('A client needs a name.');
+  const existing = clientDirs().find(d => readJSON(path.join(SRC, d, 'client.json'), {}).slug === slug);
+  if (existing) {
+    const file = path.join(SRC, existing, 'client.json');
+    const m = readJSON(file, {});
+    if (m.name === name) return { dir: existing, slug, name, made: false };
+    m.name = name;
+    fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n');
+    return { dir: existing, slug, name, made: false };
+  }
+  const folder = name.replace(/[/\\:*?"<>|]/g, '').replace(/^[._\s]+/, '').trim();
+  if (!folder) throw new Error(`"${name}" can't be a folder name.`);
+  const dest = path.join(SRC, folder);
+  if (fs.existsSync(dest)) throw new Error(`_clients/${folder} already exists with another slug.`);
+  fs.cpSync(TEMPLATE, dest, { recursive: true, filter: src => path.basename(src) !== '.DS_Store' });
+  const file = path.join(dest, 'client.json');
+  const m = readJSON(file, {});
+  fs.writeFileSync(file, JSON.stringify({ ...m, name, slug }, null, 2) + '\n');
+  return { dir: folder, slug, name, made: true };
+}
+
+// Contact from the studio: { slug, op: 'contact', contact: { name, email } }.
+// Sets those fields in client.json "contact"; an empty one is cleared.
+function setContact(e) {
+  const dir = clientDirs().find(d => readJSON(path.join(SRC, d, 'client.json'), {}).slug === e.slug);
+  if (!dir) throw new Error(`No client "${e.slug}".`);
+  const file = path.join(SRC, dir, 'client.json');
+  const m = readJSON(file, {});
+  m.contact = { ...(m.contact || {}) };
+  for (const k of ['name', 'email']) {
+    if (!(k in (e.contact || {}))) continue;
+    const v = String(e.contact[k] || '').trim();
+    if (v) m.contact[k] = v; else delete m.contact[k];
+  }
+  fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n');
+  return { dir, slug: e.slug, op: 'contact' };
+}
+
+// Status from the studio: { slug, op: 'status', status }. One word in
+// client.json "status": lead, active, waiting or done. Active is the
+// default, so it's left out of the file.
+const STATUSES = ['lead', 'active', 'waiting', 'done'];
+function setStatus(e) {
+  const dir = clientDirs().find(d => readJSON(path.join(SRC, d, 'client.json'), {}).slug === e.slug);
+  if (!dir) throw new Error(`No client "${e.slug}".`);
+  if (!STATUSES.includes(e.status)) throw new Error(`Unknown status "${e.status}".`);
+  const file = path.join(SRC, dir, 'client.json');
+  const m = readJSON(file, {});
+  if (e.status === 'active') delete m.status; else m.status = e.status;
+  fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n');
+  return { dir, slug: e.slug, op: 'status' };
+}
+
+// Archive, restore or delete: { slug, op }. Archiving sets client.json
+// "archived"; the studio lists it under Archive. Deleting moves the folder to
+// _clients/_deleted/ (ignored by the build) rather than erasing it.
+function clientOp(e) {
+  if (e.op === 'contact') return setContact(e);
+  if (e.op === 'status') return setStatus(e);
+  if (!['archive', 'restore', 'delete'].includes(e.op)) return upsertClient(e);
+  const dir = clientDirs().find(d => readJSON(path.join(SRC, d, 'client.json'), {}).slug === e.slug);
+  if (!dir) throw new Error(`No client "${e.slug}".`);
+  if (e.op === 'delete') {
+    const bin = path.join(SRC, '_deleted');
+    fs.mkdirSync(bin, { recursive: true });
+    let to = path.join(bin, dir);
+    if (fs.existsSync(to)) to += ' ' + new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+    fs.renameSync(path.join(SRC, dir), to);
+    return { dir, slug: e.slug, op: 'delete' };
+  }
+  const file = path.join(SRC, dir, 'client.json');
+  const m = readJSON(file, {});
+  if (e.op === 'archive') m.archived = true; else delete m.archived;
+  fs.writeFileSync(file, JSON.stringify(m, null, 2) + '\n');
+  return { dir, slug: e.slug, op: e.op };
+}
+const opWord = r => ({ archive: '▣ archived', restore: '↺ restored', delete: '− deleted (in _clients/_deleted)', contact: '~ contact for', status: '~ status for' })[r.op] || (r.made ? '+ new client' : '~ renamed');
+
 function logTime(args) {
   const flags = {};
   for (let i = 0; i < args.length; i++) if (args[i].startsWith('--')) { flags[args[i].slice(2)] = args[i + 1]; args.splice(i, 2); i--; }
@@ -221,8 +315,9 @@ async function serve(port = 8000) {
       res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
       res.end(type === 'application/json' && !Buffer.isBuffer(body) ? JSON.stringify(body) : body);
     };
-    if (url.pathname === '/clients/api/time') {
+    if (url.pathname === '/clients/api/time' || url.pathname === '/clients/api/client') {
       if (req.method !== 'POST') return send(405, { error: 'POST only' });
+      const isClient = url.pathname.endsWith('/client');
       // Same-origin only: a page on another site can't log time here.
       const origin = req.headers.origin;
       if (origin && new URL(origin).host !== req.headers.host) return send(403, { error: 'Wrong origin' });
@@ -231,12 +326,16 @@ async function serve(port = 8000) {
       // Writes and rebuilds run one at a time.
       const job = queue.then(async () => {
         const b = JSON.parse(body || '{}');
-        const r = b.edit ? editTime(b) : appendTime(b);
+        const r = isClient ? clientOp(b) : b.edit ? editTime(b) : appendTime(b);
         await build();
         return r;
       });
       queue = job.catch(() => {});
-      try { const r = await job; console.log(`  ${r.deleted ? '−' : '+'} ${r.hours}h ${r.dir} (${r.project}) ${r.date}`); send(200, r); }
+      try {
+        const r = await job;
+        console.log(isClient ? `  ${opWord(r)} ${r.dir}` : `  ${r.deleted ? '−' : '+'} ${r.hours}h ${r.dir} (${r.project}) ${r.date}`);
+        send(200, r);
+      }
       catch (e) { send(400, { error: e.message }); }
       return;
     }
@@ -579,7 +678,7 @@ function fillFiles(html, list) {
 async function buildPage(keys, m, slug, dir, page, fresh, files) {
   const where = String(page.path || '');
   if (!PAGE_PATH.test(where) || fs.existsSync(path.join(ROOT, where + '.html'))
-    || ['clients', 'css', 'js', 'fonts', 'icons', 'marginalia', 'reports', 'scripts'].includes(where)) {
+    || ['clients', 'css', 'js', 'fonts', 'icons', 'archive', 'reports', 'scripts'].includes(where)) {
     console.warn(`  ! ${m.name}: page path "${where}" isn't free, skipped`); return null;
   }
   const from = path.join(dir, page.from || '');
@@ -618,6 +717,7 @@ const fmtMB = b => (b / 1024 / 1024).toFixed(1) + ' MB';
    taken are kept in _clients/_inbox.json, so editing or deleting a row in
    time.csv afterwards sticks. */
 const INBOX_FILE = 'time.json';
+const CLIENTS_FILE = 'clients.json';   // clients added or renamed in the studio
 const INBOX_SEEN = path.join(SRC, '_inbox.json');
 
 async function gist(token, method, url, body) {
@@ -667,9 +767,20 @@ async function syncInbox(keys) {
       console.log(`  Time inbox: made a secret gist (${g.id}).`);
     }
     const g = await gist(ib.token, 'GET', `/gists/${ib.gist}`);
-    const f = g.files?.[INBOX_FILE];
-    const text = f?.truncated ? await (await fetch(f.raw_url)).text() : f?.content;
-    const fresh = (await inboxOpen(ib.key, text)).filter(e => e.id && !seen.has(e.id));
+    const read = async name => {
+      const f = g.files?.[name];
+      return inboxOpen(ib.key, f?.truncated ? await (await fetch(f.raw_url)).text() : f?.content);
+    };
+    // Clients first, so time logged to a new client has its folder to land in.
+    const newClients = (await read(CLIENTS_FILE)).filter(e => e.id && !seen.has(e.id));
+    for (const e of newClients) {
+      try {
+        const r = clientOp(e);
+        console.log(`  ${opWord(r)} ${r.dir}, from the site`);
+      } catch (err) { console.warn(`  ! client "${e.name}" skipped: ${err.message}`); }
+      seen.add(e.id);
+    }
+    const fresh = (await read(INBOX_FILE)).filter(e => e.id && !seen.has(e.id));
     for (const e of fresh) {
       try {
         if (e.edit) {
@@ -682,7 +793,7 @@ async function syncInbox(keys) {
       } catch (err) { console.warn(`  ! time entry ${e.id} skipped: ${err.message}`); }
       seen.add(e.id);
     }
-    if (fresh.length) fs.writeFileSync(INBOX_SEEN, JSON.stringify({ ingested: [...seen] }, null, 2) + '\n');
+    if (fresh.length || newClients.length) fs.writeFileSync(INBOX_SEEN, JSON.stringify({ ingested: [...seen] }, null, 2) + '\n');
   } catch (err) {
     console.warn(`  ! Time inbox not pulled: ${err.message}`);
     if (!ib.gist) return { inbox: null, seen };
@@ -700,7 +811,10 @@ async function build() {
   if (!keys.studio) { keys.studio = newPassword(); fresh.push(['studio', keys.studio]); }
   const { inbox, seen } = await syncInbox(keys);
 
-  const studio = { kind: 'studio', clients: [], inbox, ingested: [...seen] };
+  // The template rides along so a client added in the studio shows its blanks
+  // before the next build makes its folder.
+  const template = readJSON(path.join(TEMPLATE, 'client.json'), {});
+  const studio = { kind: 'studio', clients: [], inbox, ingested: [...seen], template };
   const gate = [];
 
   for (const folder of clientDirs()) {
@@ -746,7 +860,7 @@ async function build() {
     const time = readTime(dir, folder);
     const projects = (m.projects || []).map(p => ({ ...p, hours: time.filter(t => t.project === p.id || (!t.project && m.projects.length === 1)).reduce((s, t) => s + t.hours, 0) }));
     studio.clients.push({
-      name: m.name, slug, folder, contact: m.contact || {}, billing: m.billing || {},
+      name: m.name, slug, folder, archived: !!m.archived, status: m.status || 'active', contact: m.contact || {}, billing: m.billing || {},
       projects, files, time, docsExpected: m.docs?.expected || [],
       links: m.links || [], pages, projectStats: projectStats(dir),
     });

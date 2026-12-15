@@ -378,7 +378,7 @@ a.post-type {
   .entry-image.is-loaded { opacity: 1; }
 }
 
-/* The Cybershot Gallery, Recursia, Metalheart and the Archive are set exactly
+/* The Cybershot Gallery, Recursia, Metalheart and Misc. Design are set exactly
    like a project on the home page (.work-item in css/index.css): no card, a
    16:9 image with soft corners on top, then a serif title, a muted role line
    and a dotted row of results. main.js sets no inline ratio on these. */

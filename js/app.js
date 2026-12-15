@@ -69,7 +69,7 @@
     // Pages only — never assets (the resume PDF, images), and never marginalia,
     // which is a separate app with its own renderer.
     if (!/(\.html|\/)$/.test(url.pathname)) return false;
-    if (url.pathname.startsWith('/marginalia/')) return false;
+    if (url.pathname.startsWith('/archive/')) return false;
     if (url.pathname.startsWith('/clients/')) return false;
     return true;
   }
