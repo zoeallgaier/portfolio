@@ -78,6 +78,34 @@
 
 .life-copy p a:hover { border-color: var(--text); }
 
+/* —— Life list: what I'm up to outside work, one icon per line ——
+   Icons are inline SVG on currentColor, so they follow the text in both modes.
+   The lead-in paragraph drops its gap so the list reads as its continuation. */
+.life-copy p:has(+ .life-list) { margin-bottom: 0.75rem; }
+
+.life-list {
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+  margin-bottom: 1.25rem;
+}
+
+.life-list li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: clamp(1.02rem, 1.25vw, 1.18rem);
+  line-height: 1.4;
+  font-weight: 300;
+}
+
+.life-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  display: block;
+}
+
 /* —— Link buttons under the copy (the .pill itself lives in index.css) —— */
 .about-actions {
   display: flex;
