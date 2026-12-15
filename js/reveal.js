@@ -34,7 +34,9 @@
     TARGETS.forEach(({ sel, baseDelay, gapFor, wrapOnReduced, pauseVar }) => {
       root.querySelectorAll(sel).forEach(el => {
         const text = el.textContent.trim();
-        if (!text || el.dataset.split) return;
+        // Once only: page:load can fire again for the same <main> (the
+        // studio redraws in place), and a second split would replay it.
+        if (!text || el.hasAttribute('data-split')) return;
         el.dataset.split = '';
 
         if (reduced) {
