@@ -1,8 +1,7 @@
 /* chrome.js — single source of truth for the site's shared nav + footer, and
    the Menu toggle that opens the nav. Every page carries an empty
-   <nav data-chrome="nav"> shell (portfolio pages a
-   <footer id="contact" data-chrome="footer"> one too; Marginalia keeps its
-   own footer), and this fills them, so the markup lives in one place instead
+   <nav data-chrome="nav"> shell and a <footer id="contact"
+   data-chrome="footer"> one, and this fills them, so the markup lives in one place instead
    of being copy-pasted across every page. Loaded FIRST (before
    backdrop/footer/tabs/reveal.js) so those enhance the built DOM.
 
@@ -25,20 +24,27 @@
     ['/uvusoccer.html', 'UCCU Stadium'],
     ['/hipower.html',   'HIPOWER'],
     ['/anyhour.html',   'Any Hour'],
-    ['/recursia.html',  'Recursia'],
+  ];
+  // Marginalia's pinned projects (the "pinned" entries in
+  // marginalia/content.json, same order), folded under Marginalia.
+  const MARG_PROJECTS = [
+    ['/marginalia/posts/gallery.html', 'Cybershot Gallery'],
+    ['/recursia.html',   'Recursia'],
     ['/metalheart.html', 'Metalheart'],
+    ['/marginalia/posts/archive.html', 'The Archive'],
   ];
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const onHome  = () => location.pathname === '/' || location.pathname === '/index.html';
 
   const footer = document.querySelector('footer[data-chrome="footer"]');
-  // In the studio and Marginalia the footer drops the pitch. (Both sections
-  // are reached from the menu.)
+  // In the studio and Marginalia the footer drops the pitch and slims down
+  // (.footer-slim in base.css). Both sections are reached from the menu, and
+  // app.js never routes into them, so this is decided once per load.
   if (footer) {
-    const inStudio = location.pathname.startsWith('/clients');
-    const inMarg   = location.pathname.startsWith('/marginalia');
-    footer.innerHTML = (inStudio || inMarg ? '' :
+    const slim = /^\/(clients|marginalia)\//.test(location.pathname);
+    footer.classList.toggle('footer-slim', slim);
+    footer.innerHTML = (slim ? '' :
       '<p class="footer-prompt">If you\'ve got a project where graphic, motion, and web all need to show up as one thing, I\'d love to hear about it.</p>' +
       '<a href="mailto:zoeallgaier@gmail.com" class="footer-email">zoeallgaier@gmail.com</a>') +
       '<div class="footer-bottom"><span>Zoe Allgaier</span>' +
@@ -55,21 +61,32 @@
   // "Contact" scrolls to the footer of whatever page you're on.
   // aria-current marks the page.
   nav.setAttribute('aria-label', 'Primary');
+  const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>';
+  // A section heading that folds: the name stays a link, the chevron beside
+  // it shows or hides the numbered list under it.
+  const group = (id, href, name, label, items, attrs) =>
+    '<div class="nav-head">' +
+      '<a href="' + href + '"' + attrs + '>' + name + '</a>' +
+      '<button type="button" class="nav-fold" aria-expanded="false" aria-controls="' + id + '"' +
+        ' aria-label="' + label + '">' + CHEVRON + '</button>' +
+    '</div>' +
+    '<div class="nav-sub" id="' + id + '" role="group" aria-label="' + label + '" inert>' +
+      '<div class="nav-sub-inner">' +
+        items.map(([h, n], i) =>
+          '<a href="' + h + '">' +
+            '<span class="nav-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
+            n + '</a>').join('') +
+      '</div>' +
+    '</div>';
   nav.innerHTML =
     '<a href="/" class="nav-logo">' +
       '<img src="/icons/mono-dark.png" alt="">' +
       '<span class="nav-label">Home</span></a>' +
     '<div class="nav-links">' +
-      '<a href="/#work" class="nav-work">Portfolio</a>' +
-      '<div class="nav-sub" role="group" aria-label="Projects">' +
-        PROJECTS.map(([href, name], i) =>
-          '<a href="' + href + '">' +
-            '<span class="nav-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
-            name + '</a>').join('') +
-      '</div>' +
+      group('nav-projects', '/#work', 'Portfolio', 'Projects', PROJECTS, ' class="nav-work"') +
+      group('nav-marg', '/marginalia/', 'Marginalia', 'Marginalia projects', MARG_PROJECTS, ' data-section') +
       '<a href="/about.html">About</a>' +
       '<a href="/resume.html">Resume</a>' +
-      '<a href="/marginalia/" data-section>Marginalia</a>' +
       '<a href="/clients/" data-section>Studio</a>' +
       '<a href="#contact" class="nav-contact">Contact</a>' +
     '</div>';
@@ -79,8 +96,26 @@
   const contactLink = nav.querySelector('.nav-contact');
   // Everything that can be "the page you're on" — Work and Contact are places
   // within a page, and take their highlight from the scroll-spy instead.
-  const pageLinks = [logo, ...nav.querySelectorAll('.nav-sub a, .nav-links > a')]
+  const pageLinks = [logo, ...nav.querySelectorAll('.nav-sub a, .nav-links > a, .nav-head > a')]
     .filter(a => a !== workLink && a !== contactLink);
+
+  /* ── Folds ── Portfolio and Marginalia start folded; the one holding the
+     page you're on opens itself when a route lands. One open at a time, so
+     both lists never push Contact out of the drawer. */
+  const folds = [...nav.querySelectorAll('.nav-fold')];
+  function setFold(btn, open) {
+    if (open) folds.forEach(f => { if (f !== btn) setFold(f, false); });
+    btn.setAttribute('aria-expanded', String(open));
+    document.getElementById(btn.getAttribute('aria-controls')).inert = !open;
+  }
+  folds.forEach(btn => btn.addEventListener('click', () =>
+    setFold(btn, btn.getAttribute('aria-expanded') !== 'true')));
+  function syncFolds() {
+    folds.forEach(btn => {
+      const sub = document.getElementById(btn.getAttribute('aria-controls'));
+      if (sub.querySelector('[aria-current="page"]')) setFold(btn, true);
+    });
+  }
 
   function syncNav() {
     workLink.setAttribute('href', onHome() ? '#work' : '/#work');
@@ -171,7 +206,12 @@
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   // Row order for the staggered entrance (base.css reads --i).
-  nav.querySelectorAll('.nav-links a').forEach((a, i) => a.style.setProperty('--i', i));
+  // A fold's chevron arrives with its heading.
+  nav.querySelectorAll('.nav-links a').forEach((a, i) => {
+    a.style.setProperty('--i', i);
+    const fold = a.nextElementSibling;
+    if (fold && fold.classList.contains('nav-fold')) fold.style.setProperty('--i', i);
+  });
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -254,8 +294,10 @@
 
   document.addEventListener('page:load', () => {
     syncNav();
+    syncFolds();
     watchWork();
   });
   syncNav();
+  syncFolds();
   watchWork();
 }());

@@ -33,8 +33,11 @@
 
   <nav data-chrome="nav"></nav>
 
-  <main id="main-content" tabindex="-1">
-    <h1 class="sr-only">Marginalia</h1>
+  <main id="main-content" tabindex="-1" data-backdrop="quiet">
+    <section class="marg-hero">
+      <h1 class="marg-hero-title">Marginalia</h1>
+      <p class="marg-hero-tagline">What I make, what I write, and what I can’t stop recommending.</p>
+    </section>
     <!-- add new entries to content.json to update the feed -->
     <div id="feed" class="feed"></div>
   </main>
@@ -42,6 +45,10 @@
   <footer id="contact" data-chrome="footer"></footer>
 
   <script src="/js/chrome.js"></script>
+
+  <script src="/js/backdrop.js"></script>
+  <script src="/js/reveal.js" fetchpriority="high"></script>
+  <script src="reel.js"></script>
   <script src="main.js"></script>
 
   <script src="/js/footer.js"></script>

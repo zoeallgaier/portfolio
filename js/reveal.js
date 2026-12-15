@@ -1,6 +1,7 @@
 /* reveal.js — letter-by-letter blur-in for display titles. ONE implementation
    shared by the home hero (.hero-name), the about and resume titles
-   (.about-title, .cv-name) and the project pages (.project-name).
+   (.about-title, .cv-name), Marginalia's title (.marg-hero-title) and the
+   project pages (.project-name).
    The band-name generator keeps its own copy — it re-splits on every regenerate.
    Splits each title into word > char-mask > char spans with staggered delays.
    CSS hides these under (scripting: enabled) until this runs, so the plain
@@ -16,7 +17,7 @@
     // The hero speaks: after a word ending in punctuation ("Hi,") the next
     // word waits a beat, read from --speech-pause on the title (index.css).
     { sel: '.hero-name', ...SPOKEN, pauseVar: '--speech-pause' },
-    { sel: '.about-title, .cv-name', ...SPOKEN },
+    { sel: '.about-title, .cv-name, .marg-hero-title', ...SPOKEN },
     { sel: '.project-name', baseDelay: 0.25,
       gapFor: n => Math.max(0.5, Math.min(1.5, n * 0.03)) / Math.max(n, 1),
       wrapOnReduced: false },

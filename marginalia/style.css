@@ -32,14 +32,50 @@ main {
   transition: opacity 0.16s ease;   /* cross-fade on filter change (see switchFeed) */
 }
 
-/* Board fades out for a beat while a filter change re-flows the columns. */
-.feed.is-switching,
-.feed-work.is-switching { opacity: 0; }
+/* —— Hero —— The home hero's quieter sibling (.hero in css/index.css):
+   centred serif italic and a muted line under it, but about half the size,
+   no pills, and no full-screen height, so the projects sit right below.
+   The title arrives letter by letter like the home name (js/reveal.js and
+   the shared reveal in base.css), then the tagline, then the reel. —— */
+.marg-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(2.5rem, 9vh, 6rem) 1.5rem clamp(1.5rem, 5vh, 3rem);
+}
+
+.marg-hero-title {
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(3.5rem, 8vw, 7.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  margin-bottom: 1.5rem;
+}
+
+.marg-hero-tagline {
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 34ch;
+  text-wrap: balance;
+  /* After the first few letters, as the home tagline does. */
+  animation: blurUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marg-hero-tagline { animation: none; }
+}
+
+/* The feed fades out for a beat while a filter change re-flows it. */
+.feed.is-switching { opacity: 0; }
 
 /* Phones: the Menu toggle sits top-right over the page, so everything
    starts a set distance down to clear it. */
 @media (max-width: 768px) {
-  main { padding-top: calc(4.75rem + env(safe-area-inset-top)); }
+  main { padding-top: var(--page-top); }
 }
 
 .feed-error {
@@ -56,7 +92,7 @@ main {
   padding: 1.75rem 1.5rem 1.6rem;
   border-bottom: 1px solid var(--rule);
   transition: background-color 0.15s, scale 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  animation: fadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: blurUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .entry:last-child { border-bottom: none; }
 
@@ -262,8 +298,9 @@ a.post-type {
   gap: 0.35rem;
   overflow-x: auto;          /* phones: scroll sideways rather than wrap */
   scrollbar-width: none;
-  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: blurUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.feed-tabs[hidden] { display: none; }   /* until the entries arrive with them */
 .feed-tabs::-webkit-scrollbar { display: none; }
 .feed-work:not([hidden]) + .feed-tabs { margin-top: 2rem; }
 .feed-tabs + .feed { margin-top: 1.25rem; }
@@ -334,6 +371,12 @@ a.post-type {
   object-fit: cover;
   cursor: zoom-in;           /* a bare photo zooms; linked ones sit under the title link */
 }
+/* Each image fades up over the tint once it's in (main.js adds .is-loaded),
+   rather than painting in top to bottom. */
+@media (scripting: enabled) {
+  .entry-image { opacity: 0; transition: opacity 0.5s ease; }
+  .entry-image.is-loaded { opacity: 1; }
+}
 
 /* The Cybershot Gallery, Recursia, Metalheart and the Archive are set exactly
    like a project on the home page (.work-item in css/index.css): no card, a
@@ -341,18 +384,19 @@ a.post-type {
    and a dotted row of results. main.js sets no inline ratio on these. */
 .entry--project {
   display: block;
-  padding: 2rem;
+  padding: var(--grid-row-pad) 0;
   border-bottom: none;
 }
 
-/* The projects grid: full width above the feed, two up, each card half the
-   page with a 2rem inset. The same grid and sizes as the home page's work
-   (.work and .work-item in css/index.css). One up on phones, as on home. */
+/* The projects grid: full width above the feed, two up. The same grid and
+   spacing tokens as the home page's work (.work and .work-item in
+   css/index.css; --grid-* in css/base.css). One up on phones, as on home. */
 .feed-work {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+  padding: 0 var(--grid-inset);
   margin-top: 0.5rem;   /* + the card's 2rem puts the first image where the feed starts */
-  transition: opacity 0.16s ease;   /* cross-fade on filter change (see switchFeed) */
 }
 .feed-work[hidden] { display: none; }
 .entry--project:active { background: none; }
@@ -371,6 +415,64 @@ a.post-type {
   letter-spacing: -0.02em;
   margin-bottom: 0;
   text-decoration: none;
+}
+
+/* —— Project reel (reel.js) ——
+   The home page's old curved work reel. Without JS the projects stay the
+   2-column grid above. With it, every card sits in the same grid cell,
+   centred, and the script moves each one round the rim of a wheel with
+   transforms. column-gap does no layout here: the script reads it as the
+   spacing between cards. —— */
+.feed-work.is-reel {
+  --reel-w: clamp(26rem, 62vw, 66rem);
+  grid-template-columns: 1fr;
+  justify-items: center;
+  align-items: start;
+  column-gap: clamp(3rem, 5vw, 6rem);
+  /* Little above; a little more below, where the neighbours dip. */
+  padding: 0.5rem 0 clamp(2.5rem, 4vw, 4.5rem);
+  overflow-x: clip;
+  touch-action: pan-y;          /* vertical swipes still scroll the page */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* The cards' own blur-in rides `transform`, which the reel needs, so the
+     reel arrives as one piece instead, on `translate` with no blur: a
+     filter over a window-wide layer of large images drops frames. main.js
+     sets the delay, on the page's clock. */
+  animation: enterAfter 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.feed-work.is-reel.is-dragging,
+.feed-work.is-reel.is-dragging .entry--project,
+.feed-work.is-reel.is-dragging a { cursor: grabbing; }
+
+.feed-work.is-reel > .entry--project {
+  grid-area: 1 / 1;
+  width: var(--reel-w);
+  padding: 0;
+  animation: none;
+  /* Tilt from the foot of the card: the title rows stay evenly spaced along
+     the arc and only the images fan out above them. */
+  transform-origin: 50% 100%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.feed-work.is-reel img { -webkit-user-drag: none; }
+
+/* The title link is the Tab stop, but the ring goes round the whole card. */
+.feed-work.is-reel a.entry-title:focus-visible { outline: none; }
+.feed-work.is-reel > .entry--project:has(a.entry-title:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 0.75rem;
+  /* The image's radius plus the outline offset, so the ring stays concentric. */
+  border-radius: calc(16px + 0.75rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-work.is-reel { animation: none; }
 }
 
 .entry-role {
@@ -454,7 +556,7 @@ a.post-type {
   line-height: 1.05;
   font-weight: 400;
   margin-bottom: 1.5rem;
-  animation: fadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  animation: blurUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
 }
 
 .post-meta {
@@ -466,7 +568,7 @@ a.post-type {
   border-bottom: 1px solid var(--rule);
   margin-bottom: 3rem;
   font-size: 0.8125rem;
-  animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+  animation: blurUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
 }
 
 .post-date,
@@ -496,7 +598,7 @@ a.post-type {
   .post-body > * { opacity: 0; }
   .post-body > *.is-revealed {
     opacity: 1;
-    animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: blurUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
@@ -720,15 +822,11 @@ a.post-type {
   border-color: var(--accent);
 }
 
-/* —— Animations (marginalia uses a blur-in variant of fadeUp) —— */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
-  to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
-}
-
+/* —— Animations —— blurUp is shared (base.css); this is its rise-less
+   sibling, for the gallery frames and the back link. */
 @keyframes fadeIn {
   from { opacity: 0; filter: blur(4px); }
-  to   { opacity: 1; filter: blur(0); }
+  to   { opacity: 1; filter: none; }
 }
 
 /* —— Dark mode (type palette + entry surfaces; base handles tokens & nav) —— */
@@ -748,6 +846,10 @@ a.post-type {
 
 /* —— Mobile —— (768px, same as the top bar and the shared nav) */
 @media (max-width: 768px) {
+  /* main already clears the Menu toggle, so the hero needs less above it. */
+  .marg-hero { padding: 1.5rem 16px 1.75rem; }
+  .marg-hero-title { margin-bottom: 1.1rem; }
+
   /* Phones: a 16px gutter, tighter gaps. */
   .feed {
     --gutter: 16px;
@@ -770,7 +872,19 @@ a.post-type {
     padding: 1.25rem var(--gutter) 1.2rem;
   }
   .feed-work { grid-template-columns: 1fr; margin-top: 0; }
-  .entry--project { padding: 1.5rem; }
+
+  .feed-work.is-reel {
+    --reel-w: 76vw;
+    column-gap: 2.75rem;
+    padding: 0.75rem 0 1.5rem;
+  }
+  /* Phones show one card at a time; tilting from its middle lets the
+     neighbours' tilted edges peek in at the sides. */
+  .feed-work.is-reel > .entry--project { transform-origin: 50% 50%; }
+  /* Only the centred card's text shows: a neighbour's fades out within a
+     third of a card's travel (reel.js sets --off, 0 at centre to 1). */
+  .feed-work.is-reel .entry-body { opacity: calc(1 - var(--off, 0) * 3); }
+  .feed-work.is-reel .entry-thumb { --thumb-ratio: 1; }
 
   /* Image entries stack: the image across the top, the text under it. */
   .entry--split { grid-template-columns: minmax(0, 1fr); }
@@ -793,7 +907,3 @@ a.post-type {
   .post-wrap--gallery { padding: 0.5rem 0 0; }
   .frame-date { font-size: 0.625rem; padding: 0.2rem 0.35rem; border-radius: 3px; }
 }
-
-/* —— Footer: the Studio's, just the bottom line, no pitch above it —— */
-footer[data-chrome="footer"] { padding-top: 2rem; padding-bottom: 2rem; }
-footer[data-chrome="footer"] .footer-bottom { margin-top: 0; }

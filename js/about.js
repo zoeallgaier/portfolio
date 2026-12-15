@@ -61,7 +61,7 @@
   }
 
   // The pinned copy column: if it's taller than the viewport, pin it with a
-  // negative top so its last lines (signature, links) stay reachable. Re-run
+  // negative top so its last lines (the links) stay reachable. Re-run
   // whenever it changes size (late fonts, resizes, rotation).
   function pin() {
     if (!copy) return;

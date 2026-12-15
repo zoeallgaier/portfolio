@@ -229,6 +229,14 @@
 
   const feedEl = document.getElementById('feed');
 
+  /* —— The entrance —— One clock for the whole page, counted from when the
+     page was opened, so it plays in the same order however long
+     content.json takes: the title speaks (reveal.js), its tagline follows
+     (style.css), then the projects, the tabs and the feed. Anything that
+     arrives after its moment enters straight away. */
+  const ENTER = { work: 0.75, tabs: 0.95, feed: 1.05 };   // s
+  const wait = at => Math.max(0, at - performance.now() / 1000);
+
   // Project cards get their own full-width grid above the feed, built like
   // the home page's work grid (.work in css/index.css): two up on desktop,
   // one up on phones, the same size as home's.
@@ -236,13 +244,15 @@
   const workEl = feedEl.previousElementSibling;
 
   // The tab bar, between the projects and the feed. Real links, so each tab
-  // works without JS and opens in a new tab on a modified click.
+  // works without JS and opens in a new tab on a modified click. Hidden
+  // until the entries arrive, so the projects never land above it and push
+  // it down.
   const tab = (f, label, type) =>
     `<a class="feed-tab" href="${f ? `?filter=${f}` : location.pathname}"` +
       (type ? ` data-type="${type}"` : '') + ` data-filter="${f || ''}">${label}</a>`;
   feedEl.insertAdjacentHTML('beforebegin',
     // A div, not a nav: css/base.css styles every <nav> as the site menu.
-    '<div class="feed-tabs" role="navigation" aria-label="Filter entries">' +
+    '<div class="feed-tabs" role="navigation" aria-label="Filter entries" hidden>' +
       tab(null, 'All') +
       Object.keys(FILTERS).map(f => tab(f, FILTERS[f].label, FILTERS[f].type)).join('') +
     '</div>');
@@ -305,13 +315,11 @@
      fade back — softer than an instant snap. Skipped under reduced motion.
      The art grid above the tabs never changes, so it holds still. */
   function switchFeed(mutate) {
-    const boards  = [feedEl];
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { mutate(); return; }
-    boards.forEach(b => b.classList.add('is-switching'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { mutate(); return; }
+    feedEl.classList.add('is-switching');
     setTimeout(() => {
       mutate();
-      requestAnimationFrame(() => boards.forEach(b => b.classList.remove('is-switching')));
+      requestAnimationFrame(() => feedEl.classList.remove('is-switching'));
     }, 160);
   }
 
@@ -327,12 +335,23 @@
     // its cards would replay their blur-in.
     const firstRender = !workEl.children.length;
     const isProject = el => el.classList.contains('entry--project');
+    // Each group staggers from its own moment on the page's clock (0 once
+    // that's past, as on every filter change).
+    const from = { work: wait(ENTER.work), feed: wait(ENTER.feed) };
+    const n = { work: 0, feed: 0 };
     feedEl.textContent = '';
-    entryEls.filter(el => !el.hidden && (firstRender || !isProject(el))).forEach((el, i) => {
-      el.style.animationDelay = Math.min(i * 0.06, 0.9).toFixed(2) + 's';
-      (isProject(el) ? workEl : feedEl).appendChild(el);
+    entryEls.filter(el => !el.hidden && (firstRender || !isProject(el))).forEach(el => {
+      const k = isProject(el) ? 'work' : 'feed';
+      el.style.animationDelay = (from[k] + Math.min(n[k]++ * 0.06, 0.9)).toFixed(2) + 's';
+      (k === 'work' ? workEl : feedEl).appendChild(el);
     });
+    if (!firstRender) return;
     workEl.hidden = !workEl.children.length;
+    // The projects turn into the curved reel, which arrives as one piece.
+    workEl.style.animationDelay = from.work.toFixed(2) + 's';
+    if (!workEl.hidden && window.marginaliaReel) window.marginaliaReel(workEl);
+    tabsEl.style.animationDelay = wait(ENTER.tabs).toFixed(2) + 's';
+    tabsEl.hidden = false;
   }
 
   /* Load entries */
@@ -371,8 +390,7 @@
       applyFilter();   // sets visibility, then renders the list
     })
     .catch(() => {
-      document.getElementById('feed').innerHTML =
-        '<p class="feed-error">The feed didn’t load. Refresh to try again.</p>';
+      feedEl.innerHTML = '<p class="feed-error">The feed didn’t load. Refresh to try again.</p>';
     });
 
   function makeEntry(item) {
@@ -483,7 +501,13 @@
     }
 
     const img = el.querySelector('.entry-image');
-    if (img && !img.closest('a')) makeZoomable(img);   // linked images navigate; only bare ones zoom
+    if (img) {
+      // Fades up once it's in (style.css); a file that fails keeps the tint.
+      const shown = () => img.classList.add('is-loaded');
+      if (img.complete && img.naturalWidth) shown();
+      else img.addEventListener('load', shown, { once: true });
+      if (!img.closest('a')) makeZoomable(img);   // linked images navigate; only bare ones zoom
+    }
 
     return el;
   }

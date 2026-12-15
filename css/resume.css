@@ -3,12 +3,6 @@
    with a dot at each role, and everything else shares one left edge —
    title, company, bullets, links. */
 
-/* Blur-in entrances, as on the about page. */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
-  to   { opacity: 1; transform: none;             filter: none; }
-}
-
 .cv {
   --rail: clamp(8.5rem, 12vw, 11rem);   /* the date column */
   --axis: clamp(2rem, 3.5vw, 3rem);     /* from the timeline to the text */
@@ -43,13 +37,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  animation: fadeUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.45s both;
+  animation: blurUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.45s both;
 }
 
 /* ── Roles ── held back until the name has arrived. */
 .cv-roles {
   list-style: none;
-  animation: fadeUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.7s both;
+  animation: blurUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.7s both;
 }
 
 @media (prefers-reduced-motion: reduce) {

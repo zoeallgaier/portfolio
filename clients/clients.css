@@ -22,14 +22,14 @@
   padding-top: clamp(5rem, 9vw, 8rem);
 }
 
-@keyframes cl-fadeUp {
-  from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
-  to   { opacity: 1; transform: none;             filter: none; }
-}
-/* Everything after the title arrives as its last letters land. */
+/* Everything after the title arrives as its last letters land, on the
+   page's clock: clients.js sets --since (seconds since the page opened)
+   each time it draws the board, so a board that's there at once waits for
+   the title, and one drawn after signing in (the title long since landed)
+   follows straight on. */
 .cl-form,
-.cl-head > :not(.cl-title) { animation: cl-fadeUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.45s both; }
-.cl-head ~ :not(.cl-panel) { animation: cl-fadeUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.7s both; }
+.cl-head > * { animation: blurUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) max(0s, 0.45s - var(--since, 0s)) both; }
+.cl-head ~ :not(.cl-panel) { animation: blurUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) max(0.1s, 0.7s - var(--since, 0s)) both; }
 /* A redraw in place (time logged, an edit saved) arrives as it was. */
 #cl-app.is-still .cl-head > *,
 #cl-app.is-still .cl-head ~ :not(.cl-panel) { animation: none; }
@@ -52,6 +52,8 @@
   letter-spacing: -0.03em;
   padding-bottom: 0.08em;               /* room for the g */
 }
+/* The studio's own title stands above whatever view is drawn under it. */
+#cl-title { margin-bottom: 0.5rem; }
 
 .cl-h2 {
   font-family: 'Instrument Serif', serif;
@@ -72,7 +74,7 @@
 .cl-empty { color: var(--muted); padding: 0.9rem 0; }
 code { font-size: 0.85em; }
 
-.cl-meta a, .cl-fine a, .cl-gate a {
+.cl-meta a, .cl-fine a {
   text-decoration: underline;
   text-decoration-color: var(--rule);
   text-underline-offset: 0.2em;
@@ -100,7 +102,8 @@ code { font-size: 0.85em; }
 }
 
 /* —— Gate: a field and a pill, styled like the site's pills —— */
-.cl-gate .cl-title { margin-bottom: 2.75rem; }
+#cl-view > .cl-gate { padding-top: 2.25rem; }
+.cl-gate .cl-title { margin-bottom: 2.75rem; }   /* a locked client page */
 .cl-form { max-width: 30rem; }
 .cl-form-row { display: flex; gap: 0.75rem; margin-top: 0.6rem; }
 .cl-input {
@@ -118,16 +121,18 @@ code { font-size: 0.85em; }
   font-size: 0.9375rem;
   transition: outline-color 0.2s, background-color 0.2s;
 }
-.cl-input:hover { background-color: color-mix(in srgb, var(--bg) 85%, transparent); }
-.cl-input:focus-visible { outline: 2px solid var(--text); }
+.cl-input:hover,
+.cl-input:focus { background-color: color-mix(in srgb, var(--bg) 85%, transparent); }
+.cl-input:focus-visible { outline: 1px solid var(--text); }
 .cl-form .pill { border: 0; font: inherit; font-size: 0.9375rem; cursor: pointer; }
 .cl-form .pill:disabled { opacity: 0.5; cursor: progress; }
 .cl-check { display: flex; align-items: center; gap: 0.5rem; margin-top: 1.1rem; font-size: 0.8125rem; color: var(--muted); cursor: pointer; }
+.cl-check input { accent-color: var(--text); }
 .cl-msg { min-height: 1.5em; margin-top: 0.75rem; font-size: 0.875rem; }
 
 /* —— Quick time log: one small field per project ——
    Quiet until used: a hairline pill with "+ time", firming up on focus. */
-.cl-log { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.cl-log { position: relative; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .cl-log-input {
   width: 6.5rem;
   padding: 0.3rem 0.8rem;
@@ -138,9 +143,9 @@ code { font-size: 0.85em; }
   color: var(--text);
   font: inherit;
   font-size: 0.8125rem;
+  text-overflow: ellipsis;
   transition: width 0.25s, outline-color 0.2s, background-color 0.2s;
 }
-.cl-log-input { text-overflow: ellipsis; }
 .cl-log-input::placeholder { color: var(--muted); }
 .cl-log-input:focus { width: 14rem; outline: 1px solid var(--text); background-color: color-mix(in srgb, var(--bg) 70%, transparent); }
 .cl-log-input:focus-visible { outline-offset: 0; }
@@ -152,7 +157,6 @@ code { font-size: 0.85em; }
 /* —— Past entries: a small sheet under the field, like ClickUp's ——
    Newest first; tap a row to edit it in place. The section that holds
    the open sheet is lifted so the sheet sits over what follows. */
-.cl-log { position: relative; }
 .cl-pop {
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -253,8 +257,7 @@ code { font-size: 0.85em; }
   transition: color 0.2s;
 }
 /* The contact sits under the notes, in the open card. */
-.cl-drop-contact { margin: 0.75rem 0 0; font-size: 0.875rem;
-}
+.cl-drop-contact { margin: 0.75rem 0 0; font-size: 0.875rem; }
 
 /* Open: the files on the left (Docs with the brief first, then Final,
    then Research) and notes on the right, sticking while the files scroll.
@@ -487,6 +490,7 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
 /* —— Rows: files, links, paperwork, folders —— */
 .cl-rows { list-style: none; isolation: isolate; }
 .cl-row {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0.15rem 1rem;
@@ -503,6 +507,8 @@ a .cl-card-arrow { display: inline-block; align-self: center; }
 }
 span.cl-row-name { cursor: default; }
 .cl-row-meta { grid-column: 1; font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }
+/* A file that wouldn't open (clients.js fileError): full ink, not muted. */
+.cl-error { color: var(--text); }
 .cl-row-act {
   grid-column: 2; grid-row: 1 / span 2; align-self: center;
   border: 0; background: none; padding: 0.25rem 0;
@@ -518,7 +524,6 @@ span.cl-row-name { cursor: default; }
    strength, hairline underlines firm up with it, and a row takes the same
    soft wash the nav and the resume chips use. No italic swaps, no scale.
    Touch screens skip it so a tap never leaves a row lit. */
-.cl-row { position: relative; }
 .cl-row::before {
   content: '';
   position: absolute;
@@ -546,7 +551,7 @@ span.cl-row-name { cursor: default; }
   .cl-bar a:hover,
   .cl-link:hover { color: var(--text); }
   .cl-h2 a:hover { color: var(--muted); }
-  .cl-meta a:hover, .cl-fine a:hover, .cl-gate a:hover { text-decoration-color: var(--text); }
+  .cl-meta a:hover, .cl-fine a:hover { text-decoration-color: var(--text); }
 }
 
 .cl-row-name:focus-visible,
@@ -585,18 +590,13 @@ span.cl-row-name { cursor: default; }
   .cl-drop-body { padding: 0 0 1.75rem; gap: 1.75rem; }
   .cl-notes-text { min-height: 7rem; }
   .cl { padding: 0 1.5rem 3rem; }
-  #cl-app { padding-top: calc(3.5rem + env(safe-area-inset-top, 0px)); }
-  #cl-app:has(.cl-bar) { padding-top: calc(5.75rem + env(safe-area-inset-top, 0px)); }
+  #cl-app { padding-top: var(--page-top); }
   .cl-form-row { flex-direction: column; }
 }
 
-/* —— Footer: just the bottom line here, no pitch above it —— */
-footer[data-chrome="footer"] { padding-top: 2rem; padding-bottom: 2rem; }
-footer[data-chrome="footer"] .footer-bottom { margin-top: 0; }
-
 @media (prefers-reduced-motion: reduce) {
   .cl-form,
-  .cl-head > :not(.cl-title),
+  .cl-head > *,
   .cl-head ~ :not(.cl-panel),
   .cl-pop:not([hidden]) { animation: none; }
 }

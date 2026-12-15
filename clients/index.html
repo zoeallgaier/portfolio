@@ -33,11 +33,13 @@
        background: no glow, so the working data reads cleanly;
        everything past the sign-in is encrypted (see scripts/build-clients.mjs).
        This page holds no client data: clients.js fetches gate.json, unlocks it
-       with the password and renders the studio into #cl-app. -->
+       with the password and renders the studio into #cl-view. The title sits
+       outside it, so signing in never redraws (and replays) it. -->
   <main id="main-content" tabindex="-1" class="cl">
     <div id="cl-app">
-      <section class="cl-gate" aria-labelledby="gate-title">
-        <h1 id="gate-title" class="cl-title cv-name">Studio</h1>
+      <h1 id="cl-title" class="cl-title cv-name">Studio</h1>
+      <div id="cl-view">
+      <section class="cl-gate" aria-labelledby="cl-title">
         <form id="cl-login" class="cl-form" autocomplete="on">
           <input type="text" name="username" autocomplete="username" value="studio" hidden />
           <label for="cl-password" class="cl-label">Password</label>
@@ -52,6 +54,7 @@
           <p class="cl-msg" id="cl-msg" role="status" aria-live="polite"></p>
         </form>
       </section>
+      </div>
     </div>
   </main>
 

@@ -20,6 +20,9 @@
 
   const main    = document.getElementById('main-content');
   const app     = document.getElementById('cl-app');
+  // The title stands outside the view, so a redraw never replays it.
+  const title   = document.getElementById('cl-title');
+  const view    = document.getElementById('cl-view');
   const STORE   = 'za-clients';
   const dec = new TextDecoder();
   const enc = new TextEncoder();
@@ -105,9 +108,10 @@
   }
 
   /* —— Gate —— */
-  const gateMarkup = app.innerHTML;
+  const gateMarkup = view.innerHTML;
   function showGate(message) {
-    app.innerHTML = gateMarkup;
+    view.innerHTML = gateMarkup;
+    title.hidden = false;
     document.title = 'Zoe Allgaier – Studio';
     const form = document.getElementById('cl-login');
     const msg = document.getElementById('cl-msg');
@@ -165,7 +169,8 @@
     renderBoard();
     boardUp = true;
     app.classList.toggle('is-still', keepScroll);
-    if (keepScroll) app.querySelectorAll('.cv-name').forEach(t => { t.dataset.split = ''; t.style.opacity = '1'; });
+    // The entrance runs on the page's clock (clients.css).
+    if (!keepScroll) app.style.setProperty('--since', (performance.now() / 1000).toFixed(2) + 's');
     wireQuickLog();
     wireDrops();
     wireNotes();
@@ -731,10 +736,37 @@
   function wireFiles(files, root = app) {
     const byId = Object.fromEntries(files.map(f => [f.id, f]));
     root.querySelectorAll('[data-file]').forEach(b => b.addEventListener('click', () =>
-      openFile(byId[b.dataset.file], b.hasAttribute('data-download'))));
+      openFile(byId[b.dataset.file], b.hasAttribute('data-download'), b)));
   }
 
-  async function openFile(f, download) {
+  // A file that won't open says so in place, in its row's meta line (or on
+  // the button itself), for a few seconds, and to screen readers through one
+  // status line that outlives every redraw. The usual cause is a rebuild
+  // since this page loaded, which a reload fixes.
+  const announce = document.createElement('p');
+  announce.className = 'sr-only';
+  announce.setAttribute('role', 'status');
+  main.append(announce);
+  const fileNotes = new WeakMap();   // element → { was: its own text, timer }
+  function fileError(btn) {
+    const msg = 'Couldn’t open that. Reload the page and try again.';
+    announce.textContent = msg;
+    const el = btn?.closest('.cl-row')?.querySelector('.cl-row-meta') || btn;
+    if (!el) return;
+    const note = fileNotes.get(el) || { was: el.textContent };
+    clearTimeout(note.timer);
+    note.timer = setTimeout(() => {
+      el.textContent = note.was;
+      el.classList.remove('cl-error');
+      fileNotes.delete(el);
+      announce.textContent = '';
+    }, 6000);
+    fileNotes.set(el, note);
+    el.textContent = msg;
+    el.classList.add('cl-error');
+  }
+
+  async function openFile(f, download, btn) {
     if (!f) return;
     const viewable = !download && /^(application\/pdf|text\/(html|markdown|plain|csv)|image\/|video\/)/.test(f.type);
     // Open the tab now, while the click still counts as a user gesture.
@@ -753,7 +785,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
     } catch {
       if (win) win.close();
-      alert('That file couldn’t be opened. Try signing out and back in.');
+      fileError(btn);
     }
   }
 
@@ -855,9 +887,9 @@
     // Folds (phones): the ones left open on this device, and the one linked to.
     const folded = c => !(openClients().includes(c.slug) || c.slug === linked);
 
-    app.innerHTML = `
+    title.hidden = false;
+    view.innerHTML = `
       <section class="cl-head">
-        <h1 class="cl-title cv-name">Studio</h1>
         <dl class="cl-stats">
           ${stat('Unbilled', round(owedHours), 'h')}
           ${owed ? stat('Unbilled value', Math.round(owed).toLocaleString('en-US'), '$') : ''}
@@ -938,7 +970,8 @@
     document.title = `${f.name} – Studio`;
     app.classList.add('is-still');
     // Back goes to the client it came from, open.
-    app.innerHTML = `${bar(`<a href="#/${esc(c.slug)}" class="cl-link">← ${esc(c.name)}</a>`)}
+    title.hidden = true;                           // the doc's own h1 is the title
+    view.innerHTML = `${bar(`<a href="#/${esc(c.slug)}" class="cl-link">← ${esc(c.name)}</a>`)}
       <article class="cl-doc"><p class="cl-meta">${esc(c.name)} · Opening…</p></article>`;
     window.scrollTo(0, 0);
     let html;
@@ -964,5 +997,9 @@
     return;
   }
   session = loadSession();
-  if (session && session.kind === 'studio') start(); else showGate();
+  if (session && session.kind === 'studio') {
+    // Signed in already: no password field flashing up while it opens.
+    view.querySelector('.cl-gate').hidden = true;
+    start();
+  } else showGate();
 }());

@@ -1,16 +1,9 @@
 /* about.css: loaded alongside index.css (which supplies the .pill).
-   One section: the copy (work, life, signature, links) pinned on the left,
+   One section: the copy (work, life, links) pinned on the left,
    a vertical reel of slightly overlapping photos scrolling past on the
    right. js/about.js bends the reel along an arc and keeps the pinned
    column fully on screen when it's taller than the viewport. The warm glow
    behind it is the sitewide backdrop's "about" palette (js/backdrop.js). */
-
-/* Blur-in entrances (marginalia variant) — overrides base.css fadeUp
-   for every animated element on this page. */
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
-  to   { opacity: 1; transform: none;             filter: none; }
-}
 
 /* —— Layout ——
    Capped and centred so the photos stay beside the copy on wide screens.
@@ -27,7 +20,7 @@
 }
 
 /* --pin-top is set by js/about.js: 0 when the column fits the viewport,
-   negative when it doesn't, so its bottom (signature, links) stays
+   negative when it doesn't, so its bottom (the links) stays
    reachable while it's pinned. */
 .life-copy {
   position: sticky;
@@ -46,7 +39,7 @@
    last letters land — the same beat as the hero's tagline. Animated per
    block rather than as one column so no filter sits over the title's. */
 .life-copy > :not(.about-title) {
-  animation: fadeUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.45s both;
+  animation: blurUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.45s both;
 }
 .life-copy > :nth-child(3) { animation-delay: 0.53s; }
 .life-copy > :nth-child(4) { animation-delay: 0.61s; }
@@ -85,19 +78,7 @@
 
 .life-copy p a:hover { border-color: var(--text); }
 
-/* The signature mark, tinted through a mask so it follows light/dark mode
-   without a second asset. */
-.life-signature {
-  display: block;
-  width: clamp(4.25rem, 6vw, 6rem);
-  aspect-ratio: 365 / 308;
-  margin-block: 1.75rem 2rem;
-  background-color: var(--text);
-  -webkit-mask: url(/_projects/About/signature.png) no-repeat center / contain;
-          mask: url(/_projects/About/signature.png) no-repeat center / contain;
-}
-
-/* —— Link buttons under the signature (the .pill itself lives in index.css) —— */
+/* —— Link buttons under the copy (the .pill itself lives in index.css) —— */
 .about-actions {
   display: flex;
   flex-wrap: wrap;
@@ -119,7 +100,7 @@
   padding: 22svh 0 30svh;
   /* The photos wait for the title. js/about.js holds the spring-in back by
      this same delay, so the first photos spring up as they fade in. */
-  animation: fadeUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.9s both;
+  animation: blurUp 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 0.9s both;
 }
 
 .reel-item {

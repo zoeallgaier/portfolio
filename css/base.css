@@ -31,6 +31,21 @@
   --toggle-size: 2.75rem;
   /* Chrome motion: a quick start that settles slowly, like an iOS sheet. */
   --ease-chrome: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Card grids: the home figures and work, and the Marginalia projects.
+     The inset from the page edge, the gutter between cards, and the space
+     above and below each project card. */
+  --grid-inset: 2rem;
+  --grid-gap: 2rem;
+  --grid-row-pad: 2rem;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --grid-inset: 1.5rem;
+    --grid-gap: 1.25rem;
+    --grid-row-pad: 1.5rem;
+  }
 }
 
 /* An explicit root background: iOS paints it behind the translucent status
@@ -251,7 +266,8 @@ nav a.nav-logo[href] {
   gap: 0.125rem;
 }
 
-.nav-links > a {
+.nav-links > a,
+.nav-head > a {
   padding: 0.3rem 0.75rem 0.4rem;
   font-family: 'Instrument Serif', serif;
   font-style: italic;
@@ -260,11 +276,63 @@ nav a.nav-logo[href] {
   letter-spacing: -0.01em;
 }
 
+/* A heading that folds: the name, then a small chevron that shows or hides
+   the list under it. */
+.nav-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.nav-fold {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s, background-color 0.2s;
+}
+.nav-fold svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  rotate: -90deg;
+  transition: rotate 0.3s var(--ease-chrome);
+}
+.nav-fold[aria-expanded="true"] svg { rotate: 0deg; }
+.nav-fold:focus-visible { color: var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .nav-fold:hover { color: var(--accent); background: color-mix(in srgb, var(--text) 5%, transparent); }
+}
+
+/* Folded lists collapse to nothing (grid rows 0fr → 1fr), and are inert
+   while folded so Tab skips them. */
 .nav-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin: 0;
+  transition: grid-template-rows 0.35s var(--ease-chrome), margin 0.35s var(--ease-chrome);
+}
+.nav-head:has(.nav-fold[aria-expanded="true"]) + .nav-sub {
+  grid-template-rows: 1fr;
+  margin: 0.3rem 0 0.9rem;
+}
+.nav-sub-inner {
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: 0.3rem 0 0.9rem;
 }
 .nav-sub a {
   align-items: baseline;
@@ -312,13 +380,15 @@ nav {
               opacity 0.3s ease, visibility 0s;
 }
 
-nav .nav-links a {
+nav .nav-links a,
+nav .nav-fold {
   opacity: 0;
   translate: var(--enter, 0 0);
   transition: color 0.2s, background-color 0.2s, transform 0.15s,
               opacity 0.2s ease, translate 0.2s ease;
 }
-.nav-toggle[aria-expanded="true"] + nav .nav-links a {
+.nav-toggle[aria-expanded="true"] + nav .nav-links a,
+.nav-toggle[aria-expanded="true"] + nav .nav-fold {
   opacity: 1;
   translate: 0 0;
   transition: color 0.2s, background-color 0.2s, transform 0.15s,
@@ -444,7 +514,7 @@ nav .nav-links a {
   .nav-links > a:has(+ .nav-contact) { margin-bottom: 1.25rem; }
 }
 @media (min-width: 769px) and (max-height: 640px) {
-  .nav-sub { margin-block: 0.15rem 0.5rem; }
+  .nav-head:has([aria-expanded="true"]) + .nav-sub { margin-block: 0.15rem 0.5rem; }
   .nav-sub a { padding-block: 0.15rem; }
   nav { --section-size: 1.75rem; }
 }
@@ -455,7 +525,11 @@ nav .nav-links a {
    text on the page's own 1.5rem gutter, the sections set large, Contact at
    the foot. The page underneath holds still while it's open. */
 @media (max-width: 768px) {
-  :root { --toggle-top: calc(1rem + env(safe-area-inset-top, 0px)); }
+  :root {
+    --toggle-top: calc(1rem + env(safe-area-inset-top, 0px));
+    /* Where a page's content starts: 1rem clear of the toggle's foot. */
+    --page-top: calc(var(--toggle-top) + var(--toggle-size) + 1rem);
+  }
 
   html:has(.nav-toggle[aria-expanded="true"]) { overflow: hidden; }
 
@@ -486,7 +560,7 @@ nav .nav-links a {
   }
   nav .nav-logo img { width: 1.75rem; height: 1.75rem; }
 
-  .nav-sub { margin: 0.5rem 0 1.25rem; }
+  .nav-head:has([aria-expanded="true"]) + .nav-sub { margin: 0.5rem 0 1.25rem; }
   .nav-sub a { padding-block: 0.6rem; font-size: 1rem; }
 }
 
@@ -495,7 +569,7 @@ nav .nav-links a {
 @media (max-width: 768px) and (max-height: 740px) {
   nav { --section-size: 2rem; }
   nav a.nav-logo[href] { margin-bottom: 1rem; }
-  .nav-sub { margin-block: 0.25rem 1rem; }
+  .nav-head:has([aria-expanded="true"]) + .nav-sub { margin-block: 0.25rem 1rem; }
   .nav-sub a { padding-block: 0.3rem; }
   .nav-links > a:has(+ .nav-contact) { margin-bottom: 1.25rem; }
 }
@@ -570,10 +644,80 @@ footer {
   color: var(--muted);
 }
 
-/* ── Shared animation ── */
+/* Studio and Marginalia: just the bottom line, no pitch above it
+   (chrome.js adds the class). */
+.footer-slim { padding-top: 2rem; padding-bottom: 2rem; }
+.footer-slim .footer-bottom { margin-top: 0; }
+
+/* ── Shared animation ──
+   fadeUp: the home and project pages. blurUp: the same rise through a soft
+   blur (about, resume, Marginalia, the studio); it ends on `none`, not
+   blur(0), so nothing at rest carries a filter for WebKit to clip.
+   enterAfter: a plain rise on `translate`, for blocks too large to blur
+   cheaply (the work grid, the Marginalia reel). */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes blurUp {
+  from { opacity: 0; transform: translateY(18px); filter: blur(5px); }
+  to   { opacity: 1; transform: none;             filter: none; }
+}
+@keyframes enterAfter {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+/* ── Letter reveal (built by js/reveal.js) ──
+   Every display title: the home name, the about, resume and studio titles,
+   Marginalia's and each project's. Where JS runs, the title stays hidden
+   until reveal.js has split it, so the plain text never flashes first; it
+   sets inline opacity: 1 once built (at once under reduced motion). If the
+   script never arrives, titleFailsafe shows the plain title after 3s. */
+@media (scripting: enabled) {
+  .hero-name, .about-title, .cv-name, .project-name, .marg-hero-title {
+    opacity: 0;
+    animation: titleFailsafe 0s 3s forwards;
+  }
+}
+@keyframes titleFailsafe { to { opacity: 1; } }
+
+.word { display: inline-block; }
+
+.char-mask {
+  display: inline-block;
+  padding-bottom: 0.25em;
+  margin-bottom: -0.25em;
+  vertical-align: bottom;
+}
+
+.char {
+  display: inline-block;
+  /* WebKit clips a filtered element's ink to its box, and Instrument Serif
+     italic reaches well past its letters' boxes: J's tail 0.15em to the
+     left, f's hook 0.13em right, H/I/Z serifs ~0.09em, g's descender 0.22em
+     down. Measured against the font files; 0.18em sideways covers every
+     glyph. The matching negative margin leaves the layout unchanged. */
+  padding: 0.12em 0.18em 0.32em;
+  margin: -0.12em -0.18em -0.32em;
+  animation: charReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Layers up front, so no letter stalls a frame being promoted when its
+     turn comes. Released all at once when the title lands (.is-landed). */
+  will-change: transform, opacity, filter;
+}
+
+/* A rise of under half a letter, blur sized to the type, and a soft
+   quint-out curve, so letters overlap enough to read as one wave. Opacity
+   arrives early (by 40%) so a letter is never half-there and still
+   drifting. Ends on `none` so a resting letter carries no filter. */
+@keyframes charReveal {
+  0%   { opacity: 0; transform: translate3d(0, 0.42em, 0); filter: blur(0.11em); }
+  40%  { opacity: 1; }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+.is-landed .char {
+  animation: none;
+  will-change: auto;
 }
 
 /* ── Dark mode tokens ── */
@@ -598,6 +742,7 @@ footer {
 
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
+  .nav-sub, .nav-fold svg { transition: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

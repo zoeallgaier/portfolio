@@ -33,64 +33,8 @@
   margin-bottom: 3rem;
 }
 
-/* Where JS is available, hide the name until the inline splitter has run,
-   so the plain text never flashes before the animation. The script sets
-   inline opacity:1 once built (and immediately for reduced-motion).
-   If the script never arrives (blocked, failed, a very slow connection),
-   titleFailsafe shows the plain name after 3s rather than leaving a blank. */
-@media (scripting: enabled) {
-  .hero-name,
-  .about-title,
-  .cv-name { opacity: 0; animation: titleFailsafe 0s 3s forwards; }
-}
-@keyframes titleFailsafe { to { opacity: 1; } }
-
-.hero-name .word,
-.about-title .word,
-.cv-name .word { display: inline-block; }
-
-/* ── Letter reveal (built by js/reveal.js) ──
-   Shared by the hero, the about title and the resume name. */
-.char-mask {
-  display: inline-block;
-  padding-bottom: 0.25em;
-  margin-bottom: -0.25em;
-  vertical-align: bottom;
-}
-
-.char {
-  display: inline-block;
-  /* WebKit clips a filtered element's ink to its box, and Instrument Serif
-     italic reaches well past its letters' boxes: J's tail 0.15em to the
-     left, f's hook 0.13em right, H/I/Z serifs ~0.09em, g's descender 0.22em
-     down. Measured against the font files; 0.18em sideways covers every
-     glyph (the old 0.05em sliced all of the above mid-animation on iPhone).
-     The matching negative margin leaves the layout unchanged. */
-  padding: 0.12em 0.18em 0.32em;
-  margin: -0.12em -0.18em -0.32em;
-  animation: charReveal 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
-  /* Layers up front, so no letter stalls a frame being promoted when its
-     turn comes. Released all at once when the title lands (.is-landed). */
-  will-change: transform, opacity, filter;
-}
-
-/* A rise of under half a letter, blur sized to the type (so a 56px phone
-   title isn't smeared the way an 8px blur smears it) and a soft quint-out
-   curve: the motion starts gently instead of snapping off the first frame,
-   and letters overlap enough to read as one wave. Opacity arrives early
-   (by 40%) so a letter is never half-there and still drifting. Ends on
-   `none`, not blur(0)/translateY(0), so a resting letter carries no filter
-   for WebKit to clip. */
-@keyframes charReveal {
-  0%   { opacity: 0; transform: translate3d(0, 0.42em, 0); filter: blur(0.11em); }
-  40%  { opacity: 1; }
-  100% { opacity: 1; transform: none; filter: none; }
-}
-
-.is-landed .char {
-  animation: none;
-  will-change: auto;
-}
+/* The letter reveal itself (hidden until split, .char, charReveal) lives
+   in base.css, shared with every display title. */
 
 .hero-tagline {
   font-size: clamp(1rem, 1.6vw, 1.375rem);
@@ -119,11 +63,8 @@
 }
 
 /* ── Work ──
-   Held back until the name has finished arriving, just after the pills, so
-   the title always comes first. */
-@keyframes enterAfter {
-  from { opacity: 0; translate: 0 24px; }
-}
+   Held back (enterAfter, in base.css) until the name has finished
+   arriving, just after the pills, so the title always comes first. */
 
 /* Same inset and column gap as the figures row above, so the two-up work
    splits exactly on the middle gutter of the four figure cards. Cards keep
@@ -131,30 +72,40 @@
 .work {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  column-gap: 1rem;
-  padding: 0 2rem;
+  column-gap: var(--grid-gap);
+  padding: 0 var(--grid-inset);
   animation: enterAfter 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 1.15s both;
 }
 
 .work-item {
   --card-radius: 16px;
   display: block;
-  padding: 2rem 0;
+  padding: var(--grid-row-pad) 0;
 }
 
-/* One by one on scroll (js/work.js): the script takes over from the grid's
-   own enterAfter and lets each card in as it reaches the viewport. */
+/* One by one (js/work.js): the top row on the load timeline, the rest as
+   they reach the viewport. The script takes over from the grid's own
+   enterAfter (.is-staged) and lets each card in (.is-in).
+   Cards are parked from the very first paint, not when the script arrives:
+   work.js runs at the end of the body, and parking them then meant the top
+   row was already showing (so it never animated) and the rest flashed in
+   and faded back out. If the script never runs, workFailsafe shows the grid
+   after 3s, as titleFailsafe does for the hero. */
 .work.is-staged { animation: none; }
 
-.work.is-staged > .work-item {
-  opacity: 0;
-  translate: 0 48px;
-  transition:
-    opacity 0.9s cubic-bezier(0.25, 0.8, 0.25, 1),
-    translate 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .work > .work-item {
+    opacity: 0;
+    translate: 0 48px;
+    transition:
+      opacity 0.9s cubic-bezier(0.25, 0.8, 0.25, 1),
+      translate 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .work:not(.is-staged) > .work-item { animation: workFailsafe 0s 3s forwards; }
 }
+@keyframes workFailsafe { to { opacity: 1; translate: none; } }
 
-.work.is-staged > .work-item.is-in {
+.work > .work-item.is-in {
   opacity: 1;
   translate: none;
 }
@@ -164,7 +115,7 @@
 .work-item:last-child:nth-child(odd) {
   grid-column: 1 / -1;
   justify-self: center;
-  width: calc((100% - 1rem) / 2);   /* one column's width, less half the gap */
+  width: calc((100% - var(--grid-gap)) / 2);   /* one column's width */
 }
 
 .work-media {
@@ -239,8 +190,8 @@ footer.footer-unruled { border-top: none; }
 .figures {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-  padding: 1rem 2rem 0;
+  gap: var(--grid-gap);
+  padding: 1rem var(--grid-inset) 0;
   animation: enterAfter 0.9s cubic-bezier(0.25, 0.8, 0.25, 1) 1.15s both;
 }
 
@@ -300,7 +251,7 @@ footer.footer-unruled { border-top: none; }
 }
 
 @media (max-width: 768px) {
-  .figures { gap: 0.75rem; padding: 0.5rem 1.5rem 0; }
+  .figures { padding-top: 0.5rem; }
   .figure { padding: 1.25rem 1rem 1.5rem; gap: 0.6rem; border-radius: 14px; }
   .figure-num { font-size: clamp(2rem, 8.5vw, 3rem); }
   .figure-label { font-size: 0.75rem; letter-spacing: 0.02em; }
@@ -368,14 +319,7 @@ footer.footer-unruled { border-top: none; }
     min-height: 62svh;
   }
 
-  .work {
-    grid-template-columns: 1fr;
-    padding: 0 1.5rem;
-  }
-
-  .work-item {
-    padding: 1.5rem 0;
-  }
+  .work { grid-template-columns: 1fr; }
 
   .work-item:last-child:nth-child(odd) { width: auto; }
 }
