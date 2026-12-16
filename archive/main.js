@@ -379,6 +379,8 @@
   }
 
   getJSON('./content.json')
+    // "hidden": true keeps an entry (and its page) but leaves it off the feed.
+    .then(data => data.filter(item => !item.hidden))
     .then(withGalleryCovers)
     .then(data => {
       // Pinned entries always lead, in their content.json order; the book

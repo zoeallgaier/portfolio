@@ -60,6 +60,7 @@
         "type": "post",
         "title": "On Irony",
         "url": "posts/on-irony.html",
+        "hidden": true,
         "note": "An all-pervasive irony. A thing we must navigate in our daily lives.",
         "date": "2026-12-10",
         "tags": [
@@ -72,6 +73,7 @@
         "type": "post",
         "title": "The Sound of Freedom",
         "url": "posts/sound-of-freedom.html",
+        "hidden": true,
         "note": "Love for my people, little pride in the country, and stubborn hope for what it could be.",
         "date": "2026-07-04",
         "tags": [
@@ -340,6 +342,7 @@
         "type": "post",
         "title": "Chimera",
         "url": "posts/chimera.html",
+        "hidden": true,
         "note": "On the chimera as metaphor for being a trans woman. Beauty and difficulty, both.",
         "date": "2026-02-10",
         "tags": [
@@ -352,6 +355,7 @@
         "type": "post",
         "title": "Apathy Toward Nuance: A Rant",
         "url": "posts/apathy.html",
+        "hidden": true,
         "note": "On algorithmic culture, the tyranny of trending content, and why it feels impossible to have a real conversation about anything that actually matters.",
         "date": "2026-02-09",
         "tags": [
@@ -363,6 +367,7 @@
         "type": "post",
         "title": "“Wow, Crazy. Weird Weather Everywhere.”",
         "url": "posts/wowcrazy.html",
+        "hidden": true,
         "note": "Everyone keeps saying ‘huh, that’s funny’ while the planet dies. A note on climate, prehistory, and cautious hope.",
         "date": "2026-02-08",
         "tags": [
@@ -374,6 +379,7 @@
         "type": "post",
         "title": "Sports!",
         "url": "posts/sports.html",
+        "hidden": true,
         "note": "At the Jazz game. Maybe I’m too marketing-brained, but all I see is commerce, logos, and ads.",
         "date": "2026-02-12",
         "tags": [
